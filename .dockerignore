@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+.cache
+src/generated
+test-results
+playwright-report
+.idea
+.env
