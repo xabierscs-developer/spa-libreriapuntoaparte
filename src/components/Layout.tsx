@@ -9,16 +9,17 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { libreriaApi } from "../api/client";
 import { Banners } from "./Banners";
+import { Icon, type IconName } from "./Icon";
 import { useChangeOperator } from "./OperatorProvider";
 
-const NAV = [
-  { to: "/", label: "Caja", icon: "◉", end: true },
-  { to: "/clientes", label: "Clientes", icon: "☰" },
-  { to: "/movimientos", label: "Movimientos", icon: "⇄" },
-  { to: "/panel", label: "Panel", icon: "▤" },
-  { to: "/importar", label: "Importar", icon: "⇪" },
-  { to: "/auditoria", label: "Auditoría", icon: "✓" },
-  { to: "/ajustes", label: "Ajustes", icon: "⚙" },
+const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: "/", label: "Caja", icon: "cash", end: true },
+  { to: "/clientes", label: "Clientes", icon: "users" },
+  { to: "/movimientos", label: "Movimientos", icon: "ledger" },
+  { to: "/panel", label: "Panel", icon: "chart" },
+  { to: "/importar", label: "Importar", icon: "upload" },
+  { to: "/auditoria", label: "Auditoría", icon: "shield" },
+  { to: "/ajustes", label: "Ajustes", icon: "settings" },
 ];
 
 const TITLES: [RegExp, string][] = [
@@ -33,6 +34,15 @@ const TITLES: [RegExp, string][] = [
   [/^\/ticket/, "Ticket"],
 ];
 
+// React 18 no tipa los atributos de la Popover API: se pasan como props sueltas.
+const popoverAttrs = { popover: "auto" } as Record<string, string>;
+const popoverTarget = { popovertarget: "shortcuts" } as Record<string, string>;
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+
 export function Layout() {
   const changeOperator = useChangeOperator();
   const [menu, setMenu] = useState(false);
@@ -42,6 +52,7 @@ export function Layout() {
   const openBtn = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
+  const help = useRef<HTMLDivElement>(null);
   const first = useRef(true);
 
   // `inert` aún no es un atributo booleano tipado en React 18: se fija por propiedad del DOM
@@ -85,6 +96,8 @@ export function Layout() {
         search.current?.focus();
       } else if (e.key === "Escape" && menu) {
         closeMenu();
+      } else if (e.key === "?" && !isTyping(e.target) && !e.ctrlKey && !e.metaKey) {
+        (help.current as (HTMLElement & { togglePopover?: () => void }) | null)?.togglePopover?.();
       }
     }
     document.addEventListener("keydown", onKey);
@@ -105,24 +118,33 @@ export function Layout() {
         aria-label="Navegación"
       >
         <div className="brand">
-          Papelería<small>Saldo de clientes</small>
+          <span className="brand-mark" aria-hidden="true">
+            <Icon name="cash" />
+          </span>
+          <span>
+            Papelería<small>Saldo de clientes</small>
+          </span>
         </div>
-        <button type="button" className="menu-close" onClick={closeMenu}>
-          Cerrar menú
+        <button type="button" className="menu-close" aria-label="Cerrar navegación" onClick={closeMenu}>
+          <Icon name="close" /> Cerrar
         </button>
         <nav aria-label="Principal">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>
-              <span aria-hidden="true">{n.icon}</span> {n.label}
+            <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" viewTransition>
+              <Icon name={n.icon} />
+              {n.label}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <small className="muted">Operario</small>
-          <div>{me?.name ?? "…"}</div>
-          <button type="button" className="btn secondary" onClick={changeOperator}>Cambiar operario</button>
+          <span className="muted">Operario</span>
+          <div className="operator-name">{me?.name ?? "…"}</div>
+          <button type="button" className="btn secondary" onClick={changeOperator}>
+            <Icon name="switch" /> Cambiar operario
+          </button>
         </div>
       </aside>
+      <div className={`scrim ${menu ? "show" : ""}`} onClick={closeMenu} aria-hidden="true" />
       <div className="workspace" ref={workspace}>
         <header className="topbar">
           <button
@@ -133,21 +155,41 @@ export function Layout() {
             aria-expanded={menu}
             onClick={() => setMenu(true)}
           >
-            Menú
+            <Icon name="menu" /> Menú
           </button>
           <form className="search" role="search" onSubmit={submit}>
             <label htmlFor="global-search" className="sr-only">
               Buscar clientes
             </label>
+            <Icon name="search" />
             <input
               id="global-search"
               ref={search}
               type="search"
               placeholder="Buscar cliente…"
               autoComplete="off"
+              aria-keyshortcuts="Control+K"
             />
             <kbd aria-hidden="true">Ctrl K</kbd>
           </form>
+          <div className="topbar-actions">
+            <button type="button" className="shortcuts-btn" {...popoverTarget}>
+              <Icon name="keyboard" /> Atajos
+            </button>
+            <div id="shortcuts" ref={help} className="shortcuts" {...popoverAttrs}>
+              <h2>Atajos de teclado</h2>
+              <dl>
+                <dt>Buscar cliente</dt>
+                <dd><kbd>Ctrl</kbd><kbd>K</kbd></dd>
+                <dt>Mostrar esta ayuda</dt>
+                <dd><kbd>?</kbd></dd>
+                <dt>Cerrar diálogo o menú</dt>
+                <dd><kbd>Esc</kbd></dd>
+                <dt>Elegir cliente de la lista</dt>
+                <dd><kbd>↑</kbd><kbd>↓</kbd><kbd>Intro</kbd></dd>
+              </dl>
+            </div>
+          </div>
         </header>
         <Banners />
         <main id="main" ref={main} tabIndex={-1}>

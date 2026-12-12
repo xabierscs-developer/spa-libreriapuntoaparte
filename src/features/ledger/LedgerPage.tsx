@@ -4,6 +4,8 @@ import { libreriaApi } from "../../api/client";
 import type { EntryType } from "../../api/types";
 import { useLedger } from "../../api/hooks";
 import { LedgerTable } from "../../components/LedgerTable";
+import { ErrorState, Skeleton } from "../../components/States";
+import { Pager } from "../../components/Pager";
 import { TYPE_LABELS } from "../../lib/format";
 import { formatCents, parseEuros } from "../../lib/money";
 
@@ -23,7 +25,7 @@ export function LedgerPage() {
     max: maxC ?? undefined,
     actor: get("actor") || undefined,
   };
-  const { data, isFetching } = useLedger({ ...params, page, size: 50 });
+  const { data, isFetching, isLoading, error, refetch } = useLedger({ ...params, page, size: 50 });
 
   function set(k: string, v: string) {
     const n = new URLSearchParams(sp);
@@ -138,30 +140,16 @@ export function LedgerPage() {
           </strong>
         </p>
       )}
-      <div className={isFetching ? "busy" : ""}>
-        <LedgerTable entries={data?.items ?? []} showCustomer />
-      </div>
-      <nav className="pager" aria-label="Paginación">
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page <= 0}
-          onClick={() => set("page", String(page - 1))}
-        >
-          Anterior
-        </button>
-        <span>
-          Página {page + 1} de {pages}
-        </span>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page + 1 >= pages}
-          onClick={() => set("page", String(page + 1))}
-        >
-          Siguiente
-        </button>
-      </nav>
+      {error && !data ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <Skeleton rows={8} />
+      ) : (
+        <div className={isFetching ? "busy" : ""}>
+          <LedgerTable entries={data?.items ?? []} showCustomer />
+        </div>
+      )}
+      <Pager page={page} pages={pages} onPage={(p) => set("page", String(p))} />
     </div>
   );
 }

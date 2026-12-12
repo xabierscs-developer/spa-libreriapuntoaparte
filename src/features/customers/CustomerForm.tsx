@@ -80,23 +80,27 @@ export function CustomerForm({
     name: keyof Values,
     label: string,
     props: Record<string, unknown> = {},
-  ) => (
+    multiline = false,
+  ) => {
+    const common = {
+      id: `cf-${name}`,
+      ...register(name),
+      ...props,
+      "aria-invalid": errors[name] ? true : undefined,
+      "aria-describedby": errors[name] ? `cf-${name}-err` : undefined,
+    } as const;
+    return (
     <div className="field">
       <label htmlFor={`cf-${name}`}>{label}</label>
-      <input
-        id={`cf-${name}`}
-        {...register(name)}
-        {...props}
-        aria-invalid={errors[name] ? true : undefined}
-        aria-describedby={errors[name] ? `cf-${name}-err` : undefined}
-      />
+      {multiline ? <textarea rows={2} {...common} /> : <input {...common} />}
       {errors[name] && (
         <small id={`cf-${name}-err`} className="field-error" role="alert">
           {errors[name]?.message}
         </small>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <form
@@ -118,7 +122,7 @@ export function CustomerForm({
       {!customer && (
         <p className="muted">El código del cliente se asigna automáticamente.</p>
       )}
-      {field("notes", "Notas")}
+      {field("notes", "Notas", {}, true)}
       <div className="actions">
         {onCancel && (
           <button type="button" className="btn secondary" onClick={onCancel}>

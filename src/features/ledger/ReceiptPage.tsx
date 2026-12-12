@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { libreriaApi } from "../../api/client";
 import { formatDateTime, TYPE_LABELS } from "../../lib/format";
 import { formatCents } from "../../lib/money";
+import { Skeleton } from "../../components/States";
 
 /** Ticket imprimible (80 mm o A4): el CSS @media print oculta el resto de la interfaz. */
 export function ReceiptPage() {
@@ -11,7 +12,7 @@ export function ReceiptPage() {
     queryKey: ["receipt", id],
     queryFn: () => libreriaApi.receipts.getReceipt({ id }),
   });
-  if (isLoading) return <p>Cargando…</p>;
+  if (isLoading) return <Skeleton rows={6} label="Cargando ticket…" />;
   if (error || !data)
     return (
       <section className="view-heading">

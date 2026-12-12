@@ -5,6 +5,7 @@ import type { Settings } from "../../api/types";
 import { useToast } from "../../components/Toast";
 import { formatDateTime } from "../../lib/format";
 import { formatCents } from "../../lib/money";
+import { Skeleton } from "../../components/States";
 
 export function SettingsPage() {
   const qc = useQueryClient();
@@ -59,7 +60,7 @@ export function SettingsPage() {
     onError: (e) => notify(friendly(e), "error"),
   });
 
-  if (!settings) return <p>Cargando…</p>;
+  if (!settings) return <Skeleton rows={6} label="Cargando ajustes…" />;
   const dirty = Object.keys(form).some(
     (k) => k !== "last_backup_at" && form[k] !== settings[k],
   );

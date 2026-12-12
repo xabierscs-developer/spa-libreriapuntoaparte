@@ -32,7 +32,7 @@ async function createCustomer(page: Page, name: string) {
 test("recuerda el operario y permite cambiarlo en un puesto compartido", async ({ page }, testInfo) => {
   await ensureOperator(page);
   await page.reload();
-  await expect(page.getByLabel("Nombre del operario")).toHaveCount(0);
+  await expect(page.locator(".workspace")).toBeVisible();
   const menu = page.getByRole("button", { name: "Menú", exact: true });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "Cambiar operario" }).click();

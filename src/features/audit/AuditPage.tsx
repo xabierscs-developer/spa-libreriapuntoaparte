@@ -4,6 +4,8 @@ import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { libreriaApi } from "../../api/client";
 import { formatDateTime } from "../../lib/format";
+import { EmptyState, ErrorState, Skeleton } from "../../components/States";
+import { Pager } from "../../components/Pager";
 
 export function AuditPage() {
   const [sp, setSp] = useSearchParams();
@@ -17,7 +19,7 @@ export function AuditPage() {
     from: get("from") || undefined,
     to: get("to") || undefined,
   };
-  const { data } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["audit", params, page],
     queryFn: () =>
       libreriaApi.audit.listAudit({ ...params, page, size: 50 }),
@@ -110,8 +112,12 @@ export function AuditPage() {
         </DownloadLink>
       </form>
 
-      {data && data.items.length === 0 ? (
-        <p className="empty-state">No hay registros con estos filtros.</p>
+      {error && !data ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <Skeleton rows={8} />
+      ) : data && data.items.length === 0 ? (
+        <EmptyState title="No hay registros con estos filtros" icon="shield" />
       ) : (
         <div
           className="table-wrap"
@@ -175,27 +181,7 @@ export function AuditPage() {
           </table>
         </div>
       )}
-      <nav className="pager" aria-label="Paginación">
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page <= 0}
-          onClick={() => set("page", String(page - 1))}
-        >
-          Anterior
-        </button>
-        <span>
-          Página {page + 1} de {pages}
-        </span>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page + 1 >= pages}
-          onClick={() => set("page", String(page + 1))}
-        >
-          Siguiente
-        </button>
-      </nav>
+      <Pager page={page} pages={pages} onPage={(p) => set("page", String(p))} />
     </div>
   );
 }

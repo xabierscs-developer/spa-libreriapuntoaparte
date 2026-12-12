@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { libreriaApi, friendly } from "../../api/client";
 import { useCustomer, useLedger } from "../../api/hooks";
 import { LedgerTable } from "../../components/LedgerTable";
 import { MoneyForm, OP_INFO, type Op } from "../../components/MoneyForm";
 import { useToast } from "../../components/Toast";
 import { formatCents } from "../../lib/money";
+import { Skeleton } from "../../components/States";
+import { Pager } from "../../components/Pager";
 import { CustomerForm } from "./CustomerForm";
 
 const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
@@ -33,13 +35,13 @@ export function CustomerDetailPage() {
     onError: (e) => notify(friendly(e), "error"),
   });
 
-  if (isLoading) return <p>Cargando…</p>;
+  if (isLoading) return <Skeleton rows={6} label="Cargando cliente…" />;
   if (error || !c)
     return (
       <section className="view-heading">
         <h1>Cliente no encontrado</h1>
         <p>
-          <a href="#/clientes">Volver a clientes</a>
+          <Link to="/clientes">Volver a clientes</Link>
         </p>
       </section>
     );
@@ -134,27 +136,7 @@ export function CustomerDetailPage() {
       <section aria-labelledby="hist-h">
         <h2 id="hist-h">Historial</h2>
         <LedgerTable entries={ledger?.items ?? []} />
-        <nav className="pager" aria-label="Paginación del historial">
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={page <= 0}
-            onClick={() => setPage(page - 1)}
-          >
-            Anterior
-          </button>
-          <span>
-            Página {page + 1} de {pages}
-          </span>
-          <button
-            type="button"
-            className="btn secondary"
-            disabled={page + 1 >= pages}
-            onClick={() => setPage(page + 1)}
-          >
-            Siguiente
-          </button>
-        </nav>
+        <Pager page={page} pages={pages} onPage={setPage} label="Paginación del historial" />
       </section>
     </div>
   );

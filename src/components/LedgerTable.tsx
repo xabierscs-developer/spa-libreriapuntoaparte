@@ -7,6 +7,7 @@ import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
 import { formatDateTime, TYPE_LABELS } from "../lib/format";
 import { formatCents } from "../lib/money";
 import { useToast } from "./Toast";
+import { EmptyState } from "./States";
 
 function ReverseDialog({
   entry,
@@ -17,6 +18,7 @@ function ReverseDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const key = useIdempotencyKey();
   const qc = useQueryClient();
   const { notify } = useToast();
@@ -41,7 +43,8 @@ function ReverseDialog({
       notify(`Movimiento anulado. Saldo: ${formatCents(r.balanceAfterCents)}`);
       onClose();
     },
-    onError: (e) => notify(friendly(e), "error"),
+    onMutate: () => setError(null),
+    onError: (e) => setError(friendly(e)),
   });
 
   return (
@@ -76,6 +79,11 @@ function ReverseDialog({
             onChange={(e) => setReason(e.target.value)}
           />
         </div>
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={onClose}>
             Cancelar
@@ -108,7 +116,11 @@ export function LedgerTable({
   );
 
   if (entries.length === 0)
-    return <p className="empty-state">No hay movimientos con estos filtros.</p>;
+    return (
+      <EmptyState title="No hay movimientos" icon="ledger">
+        Prueba con otros filtros o registra una operación en la caja.
+      </EmptyState>
+    );
   return (
     <>
       <div
@@ -166,7 +178,7 @@ export function LedgerTable({
                   <td>{e.note ?? ""}</td>
                   <td>{e.actor}</td>
                   <td className="row-actions">
-                    <Link to={`/ticket/${e.id}`} className="link-btn">
+                    <Link to={`/ticket/${e.id}`} className="link-btn" viewTransition>
                       Ticket
                     </Link>
                     {canReverse && e.type !== "REVERSAL" && !isReversed && (

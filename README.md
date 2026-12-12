@@ -1,32 +1,53 @@
 # spa-libreriapuntoaparte
 
-Interfaz React y TypeScript de Librería Punto Aparte. El backend está en `libreria-punto-aparte` y los contratos y el despliegue en `app-hub`.
+Interfaz React 18 + Vite + TypeScript de Librería Punto Aparte (mostrador de una papelería: clientes con saldo prepago, caja, libro de movimientos, auditoría, importaciones, ajustes y copias, panel). Es una SPA sin estado propio: toda la lógica y los datos viven en el backend.
 
-## Servicio generado desde app-hub
+## Relación con el resto de repositorios
 
-`api-contract.json` fija el repositorio, la revisión del contrato y la versión de OpenAPI Generator. `npm run api:generate` descarga ese OpenAPI y genera los servicios TypeScript Fetch y los modelos en `src/generated/app-hub`. Los componentes utilizan `libreriaApi`, definido en `src/api/client.ts`, que importa esas clases generadas. Las rutas de las peticiones y descargas proceden del contrato.
+| Repositorio | Papel |
+|---|---|
+| `libreria-punto-aparte` | Backend Java 21 / Spring / MySQL. Implementa el contrato. |
+| `app-hub` | Contrato OpenAPI (`apps/libreria-punto-aparte/openapi.yaml`) y despliegue (compose, Caddy). |
+| este repo | SPA. El cliente TypeScript se **genera** desde el contrato; no se edita a mano. |
 
-La construcción, las pruebas y el servidor de desarrollo ejecutan la generación automáticamente. Se necesita Node 22 y Java 17 o posterior para generar el cliente. La imagen Docker incluye estas herramientas durante la construcción.
+`api-contract.json` fija repositorio, revisión del contrato y versión de OpenAPI Generator. `npm run api:generate` descarga ese OpenAPI y genera `src/generated/app-hub` (ignorado por git). Si el contrato fijado no cambió y el cliente existe, se omite (`npm run api:generate -- --force` lo regenera). `src/api/client.ts` expone `libreriaApi` con los servicios generados.
+
+Para cambiar el contrato: actualiza primero el OpenAPI en app-hub y fija la nueva revisión en `api-contract.json` y en `backend/pom.xml` del backend.
+
+## Arranque local
+
+Requisitos: Node 22+ y Java 17+ (solo para generar el cliente; el generador es un `.jar`).
 
 ```sh
 npm ci
-npm run dev
-npm test
-npm run build
+npm run dev          # http://localhost:5173, /api se reenvía a http://localhost:8080
+npm run typecheck
+npm test             # Vitest (importes, idempotencia, gráfico, avisos)
+npm run build        # tsc + vite build -> dist/
+npm run test:e2e     # Playwright, necesita backend (ver abajo)
 ```
 
-Vite sirve en `http://localhost:5173` y reenvía `/api/` al backend en `http://localhost:8080`. La salida de producción está en `dist`. Nginx sirve esos archivos y reenvía la API al servicio `app:8080` de Compose.
+Con el backend en `localhost:8080` (Spring valida Host/Origin; el proxy de Vite los presenta como el propio backend). El primer acceso pide el nombre del operario; se recuerda por cookie.
 
-## Despliegue
+### E2E
 
-El Dockerfile genera el cliente desde la revisión fijada, ejecuta las pruebas y construye la SPA. El repositorio app-hub configura los contenedores de SPA, backend y MySQL para PRE y PRO. Al compartir origen se conservan las cookies del operario, las importaciones y las descargas.
+`E2E_BASE_URL` apunta a un despliegue/servidor ya levantado; sin ella Playwright arranca `npm run dev`. `PW_CHANNEL=msedge` usa el Edge instalado si `playwright install` no puede descargar Chromium. Las pruebas crean datos ficticios: usa una base MySQL **de pruebas** (MySQL 8.4 con `--log-bin-trust-function-creators=1`).
 
-El primer acceso pide el nombre del operario. El menú permite cambiarlo en puestos compartidos. El navegador recuerda la selección mediante la cookie del backend.
+## Docker
 
-## Pruebas de navegador
+```sh
+docker build -t spa-libreriapuntoaparte .
+docker run --rm -p 8081:8080 --network <red-del-backend> -e API_UPSTREAM=http://app:8080 spa-libreriapuntoaparte
+```
 
-Con un despliegue temporal en marcha, configura `E2E_BASE_URL` y ejecuta `npm run test:e2e`. `PW_CHANNEL=msedge` permite usar el Edge instalado. Sin `E2E_BASE_URL`, Playwright arranca Vite y utiliza el backend local. Las pruebas utilizan datos ficticios y requieren una base MySQL de pruebas.
+Imagen multietapa: `api` (Node + JRE, solo genera el cliente; Java no llega a la imagen final) → `build` (`npm ci`, `npm test`, `npm run build`) → `nginxinc/nginx-unprivileged` (usuario 101, puerto 8080).
 
-## Cambios de contrato
+- `nginx/default.conf.template` se procesa con envsubst al arrancar. `API_UPSTREAM` (por defecto `http://app:8080`) es el destino de `/api/`. Se resuelve al arrancar: el backend debe ser alcanzable por ese nombre.
+- La plantilla se escribe en `/tmp`, así que funciona con `read_only: true` y `tmpfs: /tmp` como en el compose de app-hub.
+- `/healthz` responde `200 ok` sin tocar el backend; el `HEALTHCHECK` lo usa.
+- Cabeceras (`nginx/security-headers.conf`): CSP `default-src 'self'`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP. HSTS lo pone el borde (Caddy).
+- gzip; `/assets/*` con `immutable` a un año; `index.html` y el resto con `no-cache`.
 
-Actualiza primero el OpenAPI en app-hub y fija su nueva revisión tanto en `api-contract.json` como en `backend/pom.xml` del backend. Los archivos generados se regeneran durante la construcción.
+## Diseño
+
+Ver `DESIGN.md` (tokens, tema claro/oscuro, decisiones y guías aplicadas) y `VERIFICACION.md` (qué se ha ejecutado de verdad).

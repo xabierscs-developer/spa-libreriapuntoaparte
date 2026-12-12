@@ -1,0 +1,64 @@
+# Plantilla procesada por envsubst al arrancar (imagen nginx-unprivileged, /etc/nginx/templates).
+# Solo se sustituye ${API_UPSTREAM}; las variables de nginx ($host, $uri...) no son variables de
+# entorno y se conservan. El resultado se escribe en /tmp (el sistema de ficheros puede ser de solo lectura).
+
+server {
+    listen 8080;
+    listen [::]:8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+    client_max_body_size 50m; # importaciones CSV/XLSX de hasta 50 MB (lÃ­mite del backend)
+
+    # add_header no se hereda si el bloque location define otro: cada location incluye las cabeceras.
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 512;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/javascript application/javascript application/json
+               application/manifest+json image/svg+xml;
+
+    # ComprobaciÃ³n de vida para HEALTHCHECK/orquestadores: no toca el backend.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/security-headers.conf;
+        return 200 "ok\n";
+    }
+
+    # La API se sirve desde el mismo origen: cookies del operario, subidas y descargas sin CORS.
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 300s;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        include /etc/nginx/security-headers.conf;
+    }
+
+    # Ficheros con hash de contenido: cachÃ© larga e inmutable. Un 404 no cae en index.html.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        include /etc/nginx/security-headers.conf;
+    }
+
+    # El punto de entrada nunca se cachea: asÃ­ cada despliegue publica los nuevos hashes.
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/security-headers.conf;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/security-headers.conf;
+    }
+}

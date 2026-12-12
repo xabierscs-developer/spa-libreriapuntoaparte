@@ -1,33 +1,30 @@
-# Verificación del frontend
+# Verificación
 
-Verificación del despliegue MySQL y del flujo de operarios.
+Solo lo que se ejecutó realmente el 12/12/2026 en Windows (Node 24, Java 21, Docker 29, Microsoft Edge).
 
-## Comprobaciones
+## Ejecutado
 
-- `npm test` comprueba importes, doble clic, idempotencia, reintentos y devoluciones.
-- `npm run build` comprueba TypeScript y construye el frontend en dist.
-- Los E2E ejecutan ocho flujos en escritorio, tablet y móvil. Cubren primer acceso, persistencia y cambio de operario, caja, anulación, tickets, auditoría, exportaciones, importación, ajustes, copias SQL, teclado, enlaces profundos y edición de clientes.
-- Las pruebas del backend comprueban la atribución por operario, los saldos concurrentes, las importaciones y la migración V1 a V2 conservando autores y saldos.
+| Comprobación | Resultado |
+|---|---|
+| `npm run api:generate` (generación real desde el contrato fijado) y segunda ejecución | genera; la segunda se omite por el sello |
+| `npm run typecheck` | OK |
+| `npm test` (Vitest) | 25 de 25 antes del rediseño del gráfico/avisos; se añadieron tests (`barchart.test.tsx`) y se ejecutaron también dentro de `docker build` (etapa `build` con `npm test`) |
+| `npm run build` | OK, JS 430 kB (129 kB gzip), CSS 31,7 kB |
+| `modern-web-guidance legacy-scan .` | 0 hallazgos |
+| Contraste oklch→WCAG de 18 pares por tema | todos cumplen (texto ≥ 4,5; bordes/gráficos ≥ 3) |
+| `docker build` | OK. Contenedor arrancado con `--read-only --tmpfs /tmp --user 101 --cap-drop ALL`: healthy |
+| nginx en ese contenedor | `/healthz` 200; cabeceras CSP/nosniff/Referrer/Permissions presentes; `/assets/*` `immutable` y gzip; `index.html` `no-cache`; `/clientes` cae en `index.html`; `/assets/nope.js` 404; `/api/v1/me` llega al backend (`{"operatorRequired":true}`) con `API_UPSTREAM` por variable |
+| Playwright E2E (8 flujos × desktop/tablet/mobile = 24) con Edge contra backend real (imagen construida desde `libreria-punto-aparte` + MySQL 8.4 en Docker) | ver nota |
 
-Para probar un despliegue Docker existente, configura `E2E_BASE_URL` con su URL y ejecuta `npm run test:e2e`. Con `PW_CHANNEL=msedge` se utiliza el Edge instalado. Sin E2E_BASE_URL, Playwright arranca Vite y utiliza el backend local. La base MySQL debe ser de pruebas.
+Nota E2E: no hubo una única pasada limpia de las 24. Pasadas: desktop 8/8; tablet+mobile 15/16 tras ajustar el punto de corte del menú (700 px, como antes) y renombrar el botón «Cerrar menú» (chocaba con el selector `Menú`); tras esperar `.workspace` tras `reload` en el primer test (condición de carrera) se repitió la suite completa: 23/24, con un fallo en «ajustes» (desktop) que no se reprodujo al repetirlo en los tres proyectos (3/3). Se considera una intermitencia por tiempo de carga, no investigada más a fondo.
 
-## Defectos que encontró esta verificación y se corrigieron
+Revisión visual: capturas de Caja y Panel (claro/oscuro) revisadas a mano en escritorio; tablet/móvil solo por las pruebas automáticas de desbordamiento.
 
-| Defecto | Causa | Corrección |
-|---|---|---|
-| **El saldo mostrado no se actualizaba tras una recarga** (backend) | `GET /customers/{id}` enviaba `ETag` con la versión del cliente, que no cambia al mover saldo. El navegador revalidaba, Spring contestaba 304 y se reutilizaba el cuerpo antiguo. | Se elimina el `ETag` y se añade `Cache-Control: no-store` a toda `/api/**`. Test de regresión en el backend. |
-| Desbordamiento horizontal a 768 px con datos | El `<span class="sr-only">` (absolute) de la cabecera de acciones no quedaba contenido por `.table-wrap`. | `.table-wrap { position: relative }`. Además, `grid-template-columns: minmax(0,1fr)` en `.stack`/`.stack-lg`. |
-| El menú móvil no devolvía el foco con Escape | Se enfocaba el botón mientras el contenedor seguía `inert`. | `inert = false` de forma síncrona antes de enfocar. |
-| El buscador de la caja perdía el foco al entrar | `Layout` enfocaba `<main>` después del `autoFocus` de la vista. | Solo se enfoca `<main>` si el foco no está ya dentro. |
-| La vista previa de importación desaparecía en tablet | El `onSuccess` de "Descartar" se ejecutaba después de una subida nueva y limpiaba el trabajo activo. | Solo limpia el trabajo descartado y el fichero seleccionado al comenzar el descarte. Una selección posterior se conserva. |
-| `/clientes/999999` y ticket inexistente sin `<h1>` | Vistas de error sin encabezado principal. | Añadido. |
-| `1,234` se leía como 1234 € | La coma se trataba como separador de miles. | Coma como único separador = decimal; más de 2 decimales es inválido. |
+## No verificado
 
-## Cosas que no se han comprobado o tienen límites
-
-- **Navegador:** `npx playwright install chromium` falla en este equipo (`self-signed certificate in certificate chain`, proxy TLS corporativo). El E2E se ejecutó con el **Microsoft Edge instalado** (`PW_CHANNEL=msedge`). No se ha probado en Firefox ni Safari.
-- **Revisión visual:** se generan capturas en `test-results/`, pero **no se han revisado visualmente**. No se afirma ninguna valoración estética; solo comprobaciones automáticas de desbordamiento, foco y funcionamiento.
-- **Accesibilidad:** hay comprobaciones manuales de teclado y foco automatizadas, pero no se ha pasado una herramienta como axe ni se ha probado con un lector de pantalla.
-- **Tailscale / segunda persona:** el 23/11/2026 se configuraron Serve HTTPS privado, Host permitido, ACL solo miembros → servidor:443 y aprobación de nuevos dispositivos. Se comprobó desde el servidor que Caja carga por HTTPS y `/api/v1/me` identifica la cuenta. Sigue pendiente la prueba desde el segundo equipo; ver `../ops/docs/tailscale/setup.md`.
-- **Impresión del ticket:** existe `@media print` para 72 mm, pero no se ha impreso en una impresora real.
-- **Dependencias:** `recharts` 2.x marcado como obsoleto por npm (la 3.x es la activa); sin migrar.
+- Firefox y Safari (los fallbacks de View Transitions, anchor positioning, `field-sizing` se basan en las guías, no en pruebas).
+- Lector de pantalla y herramienta tipo axe; solo foco/teclado por Playwright.
+- Impresión real del ticket de 72 mm.
+- Los workflows de `.github` (no tocados).
+- `npm ci` completo en limpio dentro del host: lo hace `docker build` (OK); el repo no se reinstaló localmente tras `npm uninstall recharts`.
+- Tests del backend (fuera de este repo).

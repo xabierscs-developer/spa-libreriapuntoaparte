@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { libreriaApi, friendly } from "../api/client";
+import { Skeleton } from "./States";
 
 const OperatorContext = createContext<(() => void) | null>(null);
 
@@ -34,7 +35,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("operator-required", requireOperator);
   }, [client]);
 
-  if (me.isPending) return <p role="status">Cargando…</p>;
+  if (me.isPending) return <main className="operator-entry"><Skeleton rows={3} label="Cargando…" /></main>;
   if (me.isError) return (
     <main className="operator-entry">
       <section className="panel stack">

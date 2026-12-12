@@ -1,41 +1,51 @@
-# Papelería: sistema visual y prácticas de frontend
+# Papelería: sistema visual y decisiones de frontend
 
-Interfaz de trabajo para un mostrador: rapidez, legibilidad de importes y cero ambigüedad al tocar dinero. No es una landing ni un escaparate.
+Interfaz de trabajo para un mostrador: rapidez, legibilidad de importes y cero ambigüedad al tocar dinero. No es una landing. Identidad: caja densa, importes en céntimos enteros con `tabular-nums`, ticket de 72 mm, fuentes locales (CSP `default-src 'self'`).
 
-## Qué se ha tomado de `documentos/rust` (Rust Atlas) y qué no
+## Tokens (`src/styles/global.css`)
 
-Se analizó ese directorio (curso web con Vite y JS puro, `DESIGN.md`, `VERIFICACION.md`, Playwright). El código Rust no es relevante aquí; sí lo eran sus prácticas de interfaz.
+- Colores en **oklch**, definidos como pares claro/oscuro (`--x-l` / `--x-d`) y combinados con `light-dark()`; respaldo con `@media (prefers-color-scheme: dark)` si no hay soporte. `color-scheme: light dark` en `:root`, `<meta name="color-scheme">` y `theme-color` por esquema. Tema automático según el sistema, sin conmutador (la guía `dark-mode` indica que la mayoría de sitios no lo necesitan).
+- Acento verde azulado, ámbar para consumos, rojo para peligro. Los consumos llevan además **trama** en el gráfico y etiquetas de texto (no solo color).
+- Contraste comprobado con un script propio (oklch → sRGB → WCAG): texto ≥ 4,5:1 y bordes de control/gráficos ≥ 3:1 en ambos temas. `prefers-contrast: more` refuerza bordes y texto secundario; `forced-colors` tiene colores de sistema en foco, botones, barras y navegación activa.
+- Capas de cascada: `reset, tokens, base, components, layout, motion, print`. CSS nativo con anidamiento; sin librerías de UI. Instrument Sans local (`@fontsource`), `text-wrap: balance` en títulos y `pretty` en párrafos.
 
-**Aplicado**
-- Accesibilidad: skip link, foco visible (`:focus-visible`), región `role="status"` para avisos, `aria-pressed`/`aria-checked`, `aria-current`, `<progress>` nativo donde procede, menú móvil con `inert`, cierre con Escape y foco devuelto al botón, foco al contenido (`main tabindex=-1`) tras cada navegación.
-- Rutas con hash (`HashRouter`): enlaces profundos sin configurar fallback de rutas en Spring; título del documento por vista.
-- Atajo `Ctrl+K` para buscar.
-- Fuentes locales (`@fontsource`): la CSP del backend es `default-src 'self'`, no se pueden cargar fuentes externas.
-- Tokens CSS, superficies planas (sin gradientes, blur ni sombras estáticas), números con `tabular-nums`.
-- `prefers-reduced-motion`, objetivos táctiles de 44 px, tablas con scroll interno (nunca desbordan la página), `noscript`.
-- `localStorage` siempre con `try/catch` (`safeStorage`).
-- Pruebas Playwright a 1440, 768 y 390 px: errores de consola, desbordamiento horizontal, enlaces profundos, teclado.
-- `VERIFICACION.md` con resultados ejecutados, sin afirmar lo que no se ha comprobado.
+## Guías de modern-web-guidance aplicadas
 
-**Descartado**
-- Plantillas `innerHTML` de JS puro: con nombres de clientes dinámicos es riesgo de XSS. React escapa por defecto y no se usa `dangerouslySetInnerHTML`.
-- Plugin Vite de markdown, `marked`, `highlight.js`, lecciones, terminal, hero y tipografía serif editorial: contenido de un curso.
-- Progreso en `localStorage`: aquí el estado vive en el servidor.
-- `vite --host 0.0.0.0`: la app solo escucha en loopback (`127.0.0.1`).
-- Playwright MCP, skills Taste y `.mcp.json`: herramientas de desarrollo ajenas al producto.
+| Guía | Aplicación |
+|---|---|
+| `dark-mode`, `color` | tokens oklch, `light-dark()`, `color-scheme`, `accent-color`, `scrollbar-color`, forced-colors, prefers-contrast |
+| `dialog` | `<dialog>` modal nativo (`showModal`) para nuevo cliente y anulación; `:modal`, `overscroll-behavior: contain` en dialog y `::backdrop`; transición con `@starting-style` |
+| Popover API / anchor positioning | panel de atajos con `popover` + `popovertarget`; anclado con `position-area` y `position-try-fallbacks`, con respaldo `position: fixed` |
+| `same-document-transitions` | router de datos (`createHashRouter`) y prop `viewTransition` en enlaces; sidebar/topbar con nombre propio para que solo el contenido haga fundido; anulado con `prefers-reduced-motion`. Sin soporte, navegación sin animación |
+| container queries / `css-layout` | `.panel` es contenedor (saldo, segmentados y acciones se adaptan a su ancho); tarjetas del panel con `subgrid`; `auto-fit/minmax` |
+| `validate-input-after-interaction`, `accessible-error-announcement` | `:user-invalid` (no `:invalid`) y `:has()` para la etiqueta; errores con `aria-invalid` + `role="alert"` |
+| `form-fields-automatically-fit-contents` | `field-sizing: content` con mínimo/máximo en `textarea` (notas) |
+| `skeleton` | `Skeleton`, `SkeletonCards`, `EmptyState`, `ErrorState` con reintento |
+| `persistent-toast-notifications`, `accessibility` | avisos apilables en región `role="status"`, cierre de 44 px, pausa con puntero/foco. Los errores de un diálogo se muestran dentro de él (un modal deja inerte el resto) |
+| `motion` | solo `transform`/`opacity`/`translate`, bajo `prefers-reduced-motion: no-preference`, y regla global que lo anula con `reduce` |
+| `typography` | `text-wrap`, `clamp()` en títulos y saldo, `tabular-nums` |
 
-## Tokens
+No aplicado, con motivo: `scheduler.yield` / `break-up-long-tasks` (listas paginadas en servidor de 25–50 filas, sin tareas largas medidas); transiciones cross-document y scroll-driven (SPA de un solo documento con rutas hash).
 
-Fondo blanco, tinta `#1f201d`, superficie `#f6f7f6`, secundario `#5b5c59`, acento verde azulado `#1b6e66`, peligro `#a3261c`. El acento indica acción o dato positivo. Radio de panel 16 px y de control 10 px (menor que en Rust Atlas: hay tablas densas). Tipografía Instrument Sans; monoespaciada solo en `code`.
+`npx modern-web-guidance legacy-scan .` → 0 hallazgos (antes y después).
+
+## Accesibilidad (WCAG 2.2 AA)
+
+Skip link, landmarks, foco visible de 3 px, objetivos de 44 px, foco a `main` y título por vista tras navegar, drawer móvil con `inert`/Escape/foco devuelto, combobox con `aria-activedescendant`, tablas con `scope` y regiones con scroll enfocables, gráfico con elementos enfocables, texto equivalente y tabla de datos, `aria-live` en avisos y saldo.
+
+## Gráfico del panel
+
+`BarChart` (HTML/CSS): barras agrupadas sobre una escala redonda calculada en céntimos (`niceMax`), tooltip por hover/foco, scroll horizontal con muchos días y `<details>` con tabla. Sustituye a `recharts` (dependencia eliminada).
 
 ## Decisiones propias de una caja
 
-- El importe se escribe como texto (`12,50`) y el estado guarda **céntimos enteros**; nunca `float`. La coma como único separador es siempre decimal: `1,234` es inválido (evita cobrar 1.234 € por un error de tecleo). `1.250` se lee como mil doscientos cincuenta.
-- Botón deshabilitado mientras se envía y `Idempotency-Key` estable entre reintentos, renovada tras éxito.
-- Avisos permanentes (sin backup, saldos que no cuadran, sin conexión) arriba, con `role="alert"` o `note`.
-- Ticket imprimible: `@media print` oculta toda la interfaz y deja 72 mm.
+- El importe se escribe como texto (`12,50`); el estado guarda **céntimos enteros**. Con la coma como único separador siempre es decimal: `1,234` es inválido.
+- Botón deshabilitado mientras se envía e `Idempotency-Key` estable entre reintentos, renovada tras éxito.
+- Avisos permanentes (sin backup, saldos que no cuadran, sin conexión) arriba con `role="alert"` o `note`.
+- Ticket: `@media print` oculta la interfaz, fuerza tema claro y deja 72 mm.
+- Rutas con hash: enlaces profundos sin fallback en el servidor.
+- Atajos: `Ctrl/⌘ K` (buscar cliente), `?` (ayuda), `Esc`.
 
-## Desviaciones registradas
+## Descartado
 
-- La hoja de Rust Atlas pide ritmo editorial; aquí se prioriza densidad de datos y formularios.
-- Las cifras del panel son KPI reales calculados por el backend; no hay métricas ficticias.
+Plantillas `innerHTML` (riesgo XSS), librerías de UI/iconos/gráficos, CDN de fuentes, conmutador manual de tema.

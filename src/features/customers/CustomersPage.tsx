@@ -6,6 +6,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { libreriaApi } from "../../api/client";
 import { formatDate } from "../../lib/format";
 import { formatCents } from "../../lib/money";
+import { EmptyState, ErrorState, Skeleton } from "../../components/States";
+import { Pager } from "../../components/Pager";
 import { CustomerForm } from "./CustomerForm";
 
 export function CustomersPage() {
@@ -28,7 +30,7 @@ export function CustomersPage() {
     page,
     size: 25,
   };
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isLoading, error, refetch } = useQuery({
     queryKey: ["customers", params],
     queryFn: () => libreriaApi.customers.listCustomers(params),
     placeholderData: (prev) => prev,
@@ -115,8 +117,14 @@ export function CustomersPage() {
         </DownloadLink>
       </form>
 
-      {data && data.items.length === 0 ? (
-        <p className="empty-state">No hay clientes que coincidan.</p>
+      {error && !data ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <Skeleton rows={8} />
+      ) : data && data.items.length === 0 ? (
+        <EmptyState title="No hay clientes que coincidan" icon="users">
+          Cambia la búsqueda o el filtro, o crea un cliente nuevo.
+        </EmptyState>
       ) : (
         <div
           className={`table-wrap ${isFetching ? "busy" : ""}`}
@@ -141,7 +149,7 @@ export function CustomersPage() {
                 <tr key={c.id}>
                   <td>{c.code}</td>
                   <td>
-                    <Link to={`/clientes/${c.id}`}>{c.name}</Link>
+                    <Link to={`/clientes/${c.id}`} viewTransition>{c.name}</Link>
                     {!c.active && <span className="badge">De baja</span>}
                   </td>
                   <td>{c.phone ?? ""}</td>
@@ -154,27 +162,7 @@ export function CustomersPage() {
         </div>
       )}
 
-      <nav className="pager" aria-label="Paginación">
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page <= 0}
-          onClick={() => set("page", String(page - 1))}
-        >
-          Anterior
-        </button>
-        <span>
-          Página {page + 1} de {pages}
-        </span>
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={page + 1 >= pages}
-          onClick={() => set("page", String(page + 1))}
-        >
-          Siguiente
-        </button>
-      </nav>
+      <Pager page={page} pages={pages} onPage={(p) => set("page", String(p))} />
 
       {creating && (
         <dialog

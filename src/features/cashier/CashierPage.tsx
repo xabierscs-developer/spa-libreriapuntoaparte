@@ -6,6 +6,8 @@ import { CustomerPicker } from "../../components/CustomerPicker";
 import { LedgerTable } from "../../components/LedgerTable";
 import { MoneyForm } from "../../components/MoneyForm";
 import { formatCents } from "../../lib/money";
+import { EmptyState } from "../../components/States";
+import { Icon } from "../../components/Icon";
 
 export function CashierPage() {
   const [picked, setPicked] = useState<Suggestion | null>(null);
@@ -34,6 +36,12 @@ export function CashierPage() {
         />
       </section>
 
+      {!picked && (
+        <EmptyState title="Ningún cliente seleccionado" icon="users">
+          Escribe un nombre, código, teléfono o documento para empezar a cobrar o recargar.
+        </EmptyState>
+      )}
+
       {customer && (
         <>
           <section className="panel balance-panel" aria-live="polite">
@@ -58,6 +66,7 @@ export function CashierPage() {
 
           {!customer.active ? (
             <div className="banner warn" role="note">
+              <Icon name="info" />
               Este cliente está de baja: no se puede operar con él.
             </div>
           ) : (

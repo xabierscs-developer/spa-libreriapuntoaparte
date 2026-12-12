@@ -1,13 +1,27 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const contract = JSON.parse(await readFile(resolve(root, "api-contract.json"), "utf8"));
+const contractSource = await readFile(resolve(root, "api-contract.json"), "utf8");
+const contract = JSON.parse(contractSource);
 const cache = resolve(root, ".cache/openapi");
 const output = resolve(root, "src/generated/app-hub");
 await mkdir(cache, { recursive: true });
+
+// Si el contrato fijado no ha cambiado y el cliente ya existe, no se descarga ni se genera de nuevo
+// (acelera dev/test/build, permite trabajar sin red y mantiene en caché la capa de Docker).
+// "npm run api:generate -- --force" lo regenera.
+const stamp = resolve(cache, "generated.stamp");
+const fingerprint = createHash("sha256").update(contractSource).digest("hex");
+if (!process.argv.includes("--force")
+  && (await readFile(stamp, "utf8").catch(() => "")) === fingerprint
+  && (await stat(resolve(output, "index.ts")).catch(() => undefined))) {
+  console.log("Cliente app-hub al día (" + contract.revision.slice(0, 7) + "); usa --force para regenerarlo");
+  process.exit(0);
+}
 
 async function download(url, target) {
   const response = await fetch(url);
@@ -40,4 +54,5 @@ async function markGenerated(directory) {
   }
 }
 await markGenerated(output);
+await writeFile(stamp, fingerprint);
 console.log(`Cliente app-hub generado desde ${contract.revision}`);
