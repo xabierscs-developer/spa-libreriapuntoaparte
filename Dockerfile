@@ -25,7 +25,7 @@ COPY --from=api /workspace/.cache/openapi/generated.stamp .cache/openapi/generat
 RUN npm test && npm run build
 
 # ---- 3. Servidor estático ----------------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
 # Destino del proxy /api/ (se resuelve al arrancar; el servicio debe existir en la red).
 ENV API_UPSTREAM=http://app:8080 \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp
