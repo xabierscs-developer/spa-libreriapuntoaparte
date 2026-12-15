@@ -30,6 +30,7 @@ FROM nginxinc/nginx-unprivileged:stable-alpine
 ENV API_UPSTREAM=http://app:8080 \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp
 USER root
+RUN apk upgrade --no-cache
 # La plantilla se procesa en /tmp para que funcione con el sistema de ficheros en solo lectura.
 RUN rm -f /etc/nginx/conf.d/default.conf && ln -s /tmp/default.conf /etc/nginx/conf.d/default.conf
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
