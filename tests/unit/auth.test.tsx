@@ -23,7 +23,7 @@ it("obliga a cambiar la contraseña y guardar códigos antes de acceder",async()
     if(path.endsWith("/auth/session")) return reply({code:"SESSION_REQUIRED"},401);
     if(path.endsWith("/auth/login")) return reply({...session,user:{...session.user,mustChangePassword:true},recoveryCodesNeeded:true});
     if(path.endsWith("/auth/password")) return reply({...session,recoveryCodesNeeded:true});
-    if(path.endsWith("/auth/recovery-codes")) {expect(JSON.parse(init?.body as string)).toEqual({password:"Mi-nueva-pass-2026"});return reply({codes:["un-codigo-secreto"]});}
+    if(path.endsWith("/auth/recovery-codes")) {expect(JSON.parse(init?.body as string)).toEqual({password:"Mi-nueva-pass-2026"});return reply({codes:["un-codigo-secreto"]});} // gitleaks:allow -- Contraseña ficticia usada solo en esta prueba.
     throw new Error("Ruta inesperada: "+path);
   });
   wrap();const user=userEvent.setup();
@@ -39,7 +39,7 @@ it("obliga a cambiar la contraseña y guardar códigos antes de acceder",async()
   await screen.findByText("un-codigo-secreto");await user.click(screen.getByRole("button",{name:"He guardado los códigos"}));
   await screen.findByText("Área de la librería");expect(screen.queryByText("un-codigo-secreto")).not.toBeInTheDocument();
   const change=fetch.mock.calls.find(([url])=>String(url).endsWith("/auth/password"));
-  expect(JSON.parse(change?.[1]?.body as string)).toEqual({currentPassword:"abc123.",newPassword:"Mi-nueva-pass-2026"});
+  expect(JSON.parse(change?.[1]?.body as string)).toEqual({currentPassword:"abc123.",newPassword:"Mi-nueva-pass-2026"}); // gitleaks:allow -- Contraseña ficticia usada solo en esta prueba.
 });
 
 it("permite recuperar sin correo usando usuario, código y contraseña nueva",async()=>{
@@ -48,7 +48,7 @@ it("permite recuperar sin correo usando usuario, código y contraseña nueva",as
   await user.type(screen.getByLabelText("Usuario"),"admin");await user.type(screen.getByLabelText("Código de recuperación"),"codigo-guardado");
   await user.type(screen.getByLabelText(/Nueva contraseña \(/),"Recuperada-pass-2026");await user.type(screen.getByLabelText("Repite la nueva contraseña"),"Recuperada-pass-2026");
   await user.click(screen.getByRole("button",{name:"Restablecer contraseña"}));await screen.findByText("Contraseña recuperada. Inicia sesión.");
-  const call=fetch.mock.calls.find(([url])=>String(url).endsWith("/auth/recover"));expect(JSON.parse(call?.[1]?.body as string)).toEqual({username:"admin",code:"codigo-guardado",newPassword:"Recuperada-pass-2026"});
+  const call=fetch.mock.calls.find(([url])=>String(url).endsWith("/auth/recover"));expect(JSON.parse(call?.[1]?.body as string)).toEqual({username:"admin",code:"codigo-guardado",newPassword:"Recuperada-pass-2026"}); // gitleaks:allow -- Contraseña ficticia usada solo en esta prueba.
 });
 
 it("limpia el acceso al recibir una sesión revocada",async()=>{
