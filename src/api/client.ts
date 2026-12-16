@@ -1,5 +1,5 @@
 import {
-  AuditApi, BackupsApi, Configuration, CustomersApi, DashboardApi, ExportsApi,
+  AuthApi, UsersApi, AuditApi, BackupsApi, Configuration, CustomersApi, DashboardApi, ExportsApi,
   FetchError, HealthApi, ImportsApi, LedgerApi, OperatorsApi, ReceiptsApi, SettingsApi,
   type ApiResponse,
 } from "../generated/app-hub";
@@ -50,10 +50,10 @@ const configuration = new Configuration({
   apiKey: "papeleria-ui",
   headers: { "X-Requested-With": "papeleria-ui" },
   middleware: [{
-    post: async ({ response }) => {
+    post: async ({ response, url }) => {
       if (!response.ok) {
         const error = await toError(response.clone());
-        if (error.code === "OPERATOR_REQUIRED") window.dispatchEvent(new Event("operator-required"));
+        if ((error.code === "SESSION_REQUIRED" && !url.endsWith("/auth/session")) || error.code === "PASSWORD_CHANGE_REQUIRED") window.dispatchEvent(new Event("operator-required"));
         throw error;
       }
       return response;
@@ -63,6 +63,8 @@ const configuration = new Configuration({
 
 // Los servicios, métodos, rutas y tipos proceden del OpenAPI fijado en api-contract.json.
 export const libreriaApi = {
+  auth: new AuthApi(configuration),
+  users: new UsersApi(configuration),
   customers: new CustomersApi(configuration),
   ledger: new LedgerApi(configuration),
   operators: new OperatorsApi(configuration),

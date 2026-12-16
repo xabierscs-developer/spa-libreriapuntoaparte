@@ -1,4 +1,5 @@
-import { OperatorProvider } from "./components/OperatorProvider";
+import { UsersPage } from "./features/users/UsersPage";
+import { OperatorProvider, Permit } from "./components/OperatorProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Link, RouterProvider, createHashRouter } from "react-router-dom";
 import { Layout } from "./components/Layout";
@@ -36,15 +37,16 @@ const router = createHashRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, element: <CashierPage /> },
-      { path: "clientes", element: <CustomersPage /> },
-      { path: "clientes/:id", element: <CustomerDetailPage /> },
-      { path: "movimientos", element: <LedgerPage /> },
-      { path: "panel", element: <DashboardPage /> },
-      { path: "importar", element: <ImportsPage /> },
-      { path: "auditoria", element: <AuditPage /> },
-      { path: "ajustes", element: <SettingsPage /> },
-      { path: "ticket/:id", element: <ReceiptPage /> },
+      { index: true, element: <Permit permission="WRITE"><CashierPage /></Permit> },
+      { path: "clientes", element: <Permit permission="READ"><CustomersPage /></Permit> },
+      { path: "clientes/:id", element: <Permit permission="READ"><CustomerDetailPage /></Permit> },
+      { path: "movimientos", element: <Permit permission="READ"><LedgerPage /></Permit> },
+      { path: "panel", element: <Permit permission="READ"><DashboardPage /></Permit> },
+      { path: "importar", element: <Permit permission="IMPORT"><ImportsPage /></Permit> },
+      { path: "auditoria", element: <Permit permission="AUDIT"><AuditPage /></Permit> },
+      { path: "ajustes", element: <Permit permission="SETTINGS"><SettingsPage /></Permit> },
+      { path: "ticket/:id", element: <Permit permission="READ"><ReceiptPage /></Permit> },
+      { path: "usuarios", element: <Permit permission="USERS_MANAGE"><UsersPage /></Permit> },
       { path: "*", element: <NotFound /> },
     ],
   },

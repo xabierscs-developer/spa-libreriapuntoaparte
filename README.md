@@ -27,7 +27,7 @@ npm run build        # tsc + vite build -> dist/
 npm run test:e2e     # Playwright, necesita backend (ver abajo)
 ```
 
-Con el backend en `localhost:8080` (Spring valida Host/Origin; el proxy de Vite los presenta como el propio backend). El primer acceso pide el nombre del operario; se recuerda por cookie.
+Con el backend en `localhost:8080` (Spring valida Host/Origin; el proxy de Vite los presenta como el propio backend). El acceso pide usuario y contraseña. La sesión se conserva durante 24 horas mediante cookie HttpOnly; la SPA no almacena credenciales ni tokens en localStorage. En el primer acceso se exige cambiar la contraseña temporal y guardar códigos de recuperación. «Mi cuenta / Cerrar sesión» permite gestionar la contraseña, regenerar códigos o salir. El administrador dispone de la página «Usuarios» para gestionar cuentas y permisos.
 
 ### E2E
 
@@ -51,3 +51,22 @@ Imagen multietapa: `api` (Node + JRE, solo genera el cliente; Java no llega a la
 ## Diseño
 
 Ver `DESIGN.md` (tokens, tema claro/oscuro, decisiones y guías aplicadas) y `VERIFICACION.md` (qué se ha ejecutado de verdad).
+
+
+## Contrato y verificación de autenticación
+
+La fuente es `apps/libreria-punto-aparte/openapi.yaml` en App Hub; `api-contract.json` fija el commit compartido con el backend. Para probar cambios coordinados antes de publicar ese commit:
+
+```sh
+APPHUB_CONTRACT_FILE=../app-hub/apps/libreria-punto-aparte/openapi.yaml npm run api:generate -- --force
+npm test
+npm run build
+```
+
+Las pruebas E2E requieren una base aislada con `admin` ya activado y los códigos iniciales generados. Configura `E2E_ADMIN_PASSWORD` con su contraseña; el valor por defecto es exclusivamente para pruebas. Permiten usar un backend local alternativo con `API_PROXY_TARGET` y Chromium instalado con `PW_EXECUTABLE_PATH`:
+
+```sh
+API_PROXY_TARGET=http://localhost:8188 E2E_ADMIN_PASSWORD='<contraseña de pruebas>' PW_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e -- --grep 'recuerda la sesión|usuarios: alta'
+```
+
+Las pruebas de autenticación comprueban persistencia tras recargar, logout, alta de usuarios, cambio obligatorio, generación de códigos y denegación de administración a usuarios de consulta en escritorio, tablet y móvil.

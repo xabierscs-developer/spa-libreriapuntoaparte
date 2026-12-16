@@ -1,3 +1,4 @@
+import { useCan } from "../../components/OperatorProvider";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -14,6 +15,7 @@ import { CustomerForm } from "./CustomerForm";
 const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
 
 export function CustomerDetailPage() {
+  const canWrite = useCan("WRITE");
   const id = Number(useParams().id);
   const { data: c, isLoading, error } = useCustomer(id);
   const [op, setOp] = useState<Op>("topups");
@@ -68,7 +70,7 @@ export function CustomerDetailPage() {
         </div>
       </section>
 
-      {c.active ? (
+      {c.active && canWrite ? (
         <section className="panel" aria-labelledby="op-h">
           <h2 id="op-h">Operar</h2>
           <div
@@ -93,14 +95,14 @@ export function CustomerDetailPage() {
         </section>
       ) : (
         <div className="banner warn" role="note">
-          Cliente de baja: solo consulta. Reactívalo para operar.
+          Solo consulta. Se necesita permiso de escritura y un cliente activo para operar.
         </div>
       )}
 
       <section className="panel" aria-labelledby="data-h">
         <div className="row-between">
           <h2 id="data-h">Datos del cliente</h2>
-          <div className="actions">
+          <div className="actions" hidden={!canWrite}>
             <button
               type="button"
               className="btn secondary"
@@ -118,7 +120,7 @@ export function CustomerDetailPage() {
             </button>
           </div>
         </div>
-        {editing ? (
+        {editing && canWrite ? (
           <CustomerForm
             key={c.version}
             customer={c}

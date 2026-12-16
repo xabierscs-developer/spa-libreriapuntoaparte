@@ -102,11 +102,11 @@ export function AuditPage() {
             onChange={(e) => set("to", e.target.value)}
           />
         </div>
-        <DownloadLink
+        <DownloadLink permission="AUDIT"
           className="btn secondary" request={() => libreriaApi.exports.exportDataRaw({ ...params, file: "audit.csv" })} filename="audit.csv">
           Exportar CSV
         </DownloadLink>
-        <DownloadLink
+        <DownloadLink permission="AUDIT"
           className="btn secondary" request={() => libreriaApi.exports.exportDataRaw({ ...params, file: "audit.xlsx" })} filename="audit.xlsx">
           Exportar Excel
         </DownloadLink>

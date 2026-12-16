@@ -13,6 +13,7 @@ export default defineConfig({
     browserName: "chromium",
     // En redes con proxy TLS corporativo `playwright install` puede fallar: PW_CHANNEL=msedge usa el Edge instalado.
     channel: process.env.PW_CHANNEL || undefined,
+    launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH || undefined },
     headless: true,
     locale: "es-ES",
     timezoneId: "Europe/Madrid",

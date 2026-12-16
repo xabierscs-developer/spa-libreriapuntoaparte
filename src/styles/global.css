@@ -568,3 +568,7 @@
     @page { margin: 4mm; }
   }
 }
+
+/* Códigos de recuperación largos, legibles también en pantallas pequeñas. */
+.operator-entry code { overflow-wrap: anywhere; }
+.operator-entry fieldset { min-width: 0; }
