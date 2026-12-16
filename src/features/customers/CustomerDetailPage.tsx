@@ -14,7 +14,7 @@ import { Skeleton } from "../../components/States";
 import { Pager } from "../../components/Pager";
 import { CustomerForm } from "./CustomerForm";
 
-const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
+const OPS: Op[] = ["topups", "spends"];
 
 export function CustomerDetailPage() {
   const navigate = useNavigate();
