@@ -1,3 +1,4 @@
+import { useCan } from "./OperatorProvider";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -110,6 +111,7 @@ export function LedgerTable({
   showCustomer?: boolean;
   canReverse?: boolean;
 }) {
+  const canWrite = useCan("WRITE");
   const [target, setTarget] = useState<LedgerEntry | null>(null);
   const reversed = new Set(
     entries.filter((e) => e.reversesEntryId).map((e) => e.reversesEntryId),
@@ -181,7 +183,7 @@ export function LedgerTable({
                     <Link to={`/ticket/${e.id}`} className="link-btn" viewTransition>
                       Ticket
                     </Link>
-                    {canReverse && e.type !== "REVERSAL" && !isReversed && (
+                    {canWrite && canReverse && e.type !== "REVERSAL" && !isReversed && (
                       <button
                         type="button"
                         className="link-btn danger-text"

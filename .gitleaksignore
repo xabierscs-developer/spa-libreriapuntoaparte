@@ -1,0 +1,7 @@
+# False positives: fixed, synthetic passwords used only in auth unit-test assertions.
+# These fingerprints identify the three findings in the original PR commit exactly.
+# They are not deployed credentials; no paths or detection rules are excluded.
+# The current assertions also carry line-level annotations so squash merges stay clean.
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:26
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:42
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:51

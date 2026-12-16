@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
+import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+
+const apiProxyTarget = loadEnv("development", ".", "API_").API_PROXY_TARGET || "http://localhost:8080";
 
 // En producción Nginx sirve la SPA y reenvía /api al backend.
 export default defineConfig({
@@ -16,12 +19,12 @@ export default defineConfig({
     proxy: {
       // Spring valida Host y Origin: el proxy los presenta como el propio origen del backend.
       "/api": {
-        target: "http://localhost:8080",
+        target: apiProxyTarget,
         changeOrigin: true,
         configure: (proxy) => {
           proxy.on("proxyReq", (req) => {
             if (req.getHeader("origin"))
-              req.setHeader("origin", "http://localhost:8080");
+              req.setHeader("origin", apiProxyTarget);
           });
         },
       },

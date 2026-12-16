@@ -30,7 +30,12 @@ async function download(url, target) {
 }
 
 const specification = resolve(cache, "openapi.yaml");
-await download(`https://raw.githubusercontent.com/${contract.repository}/${contract.revision}/${contract.specification}`, specification);
+// Optional local source for coordinated contract changes before publishing App Hub.
+if (process.env.APPHUB_CONTRACT_FILE) {
+  await writeFile(specification, await readFile(process.env.APPHUB_CONTRACT_FILE));
+} else {
+  await download(`https://raw.githubusercontent.com/${contract.repository}/${contract.revision}/${contract.specification}`, specification);
+}
 const generator = resolve(cache, `openapi-generator-${contract.generatorVersion}.jar`);
 if (!(await stat(generator).catch(() => undefined))) {
   await download(`https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/${contract.generatorVersion}/openapi-generator-cli-${contract.generatorVersion}.jar`, generator);

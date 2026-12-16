@@ -1,3 +1,4 @@
+import { useCan } from "../../components/OperatorProvider";
 import type { ListCustomersRequest } from "../../generated/app-hub";
 import { DownloadLink } from "../../components/DownloadLink";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { Pager } from "../../components/Pager";
 import { CustomerForm } from "./CustomerForm";
 
 export function CustomersPage() {
+  const canWrite = useCan("WRITE");
   const [sp, setSp] = useSearchParams();
   const nav = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -59,6 +61,7 @@ export function CustomersPage() {
         <button
           type="button"
           className="btn primary"
+          hidden={!canWrite}
           onClick={() => setCreating(true)}
         >
           Nuevo cliente

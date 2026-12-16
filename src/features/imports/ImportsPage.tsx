@@ -182,11 +182,11 @@ export function ImportsPage() {
         )}
         <p className="muted">
           Plantillas:{" "}
-          <DownloadLink request={() => libreriaApi.imports.downloadImportTemplateRaw({ file: `${kind.toLowerCase()}.csv` })} filename="plantilla.csv">
+          <DownloadLink permission="IMPORT" request={() => libreriaApi.imports.downloadImportTemplateRaw({ file: `${kind.toLowerCase()}.csv` })} filename="plantilla.csv">
             CSV
           </DownloadLink>{" "}
           ·{" "}
-          <DownloadLink request={() => libreriaApi.imports.downloadImportTemplateRaw({ file: `${kind.toLowerCase()}.xlsx` })} filename="plantilla.xlsx">
+          <DownloadLink permission="IMPORT" request={() => libreriaApi.imports.downloadImportTemplateRaw({ file: `${kind.toLowerCase()}.xlsx` })} filename="plantilla.xlsx">
             Excel
           </DownloadLink>
         </p>
@@ -222,7 +222,7 @@ export function ImportsPage() {
                 title="Filas con errores"
               />
               <p>
-                <DownloadLink request={() => libreriaApi.imports.downloadImportErrorsRaw({ id: job.id })} filename="errores.csv">
+                <DownloadLink permission="IMPORT" request={() => libreriaApi.imports.downloadImportErrorsRaw({ id: job.id })} filename="errores.csv">
                   Descargar errores en CSV
                 </DownloadLink>
               </p>

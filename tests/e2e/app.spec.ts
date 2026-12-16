@@ -13,8 +13,9 @@ function trackErrors(page: Page) {
 
 async function ensureOperator(page: Page) {
   await page.goto("/#/");
-  await page.getByLabel("Nombre del operario").fill("Operario E2E");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Usuario", { exact: true }).fill("admin");
+  await page.getByLabel("Contraseña", { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || "E2E-admin-password-2026");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.locator(".workspace")).toBeVisible();
 }
 
@@ -29,23 +30,17 @@ async function createCustomer(page: Page, name: string) {
   await expect(page.getByText(/^C\d{3,}$/)).toBeVisible(); // código automático
 }
 
-test("recuerda el operario y permite cambiarlo en un puesto compartido", async ({ page }, testInfo) => {
+test("recuerda la sesión y permite cerrarla en un puesto compartido", async ({ page }) => {
   await ensureOperator(page);
   await page.reload();
   await expect(page.locator(".workspace")).toBeVisible();
   const menu = page.getByRole("button", { name: "Menú", exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: "Cambiar operario" }).click();
-  await page.getByLabel("Nombre del operario").fill(`Operaria ${testInfo.project.name}`);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.locator(".workspace")).toBeVisible();
-  if (await menu.isVisible()) await menu.click();
-  await expect(page.getByText(`Operaria ${testInfo.project.name}`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Mi cuenta / Cerrar sesión" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page.getByLabel("Usuario", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Nombre del operario")).toHaveCount(0);
-  await expect(page.locator(".workspace")).toBeVisible();
-  if (await menu.isVisible()) await menu.click();
-  await expect(page.getByText(`Operaria ${testInfo.project.name}`, { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Usuario", { exact: true })).toBeVisible();
 });
 
 test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({

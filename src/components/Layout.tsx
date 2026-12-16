@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+
 import {
   useCallback,
   useEffect,
@@ -7,10 +7,10 @@ import {
   type FormEvent,
 } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { libreriaApi } from "../api/client";
+
 import { Banners } from "./Banners";
 import { Icon, type IconName } from "./Icon";
-import { useChangeOperator } from "./OperatorProvider";
+import { useChangeOperator, useSession } from "./OperatorProvider";
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Caja", icon: "cash", end: true },
@@ -20,6 +20,7 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/importar", label: "Importar", icon: "upload" },
   { to: "/auditoria", label: "Auditoría", icon: "shield" },
   { to: "/ajustes", label: "Ajustes", icon: "settings" },
+  { to: "/usuarios", label: "Usuarios", icon: "users" },
 ];
 
 const TITLES: [RegExp, string][] = [
@@ -31,6 +32,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/importar/, "Importar"],
   [/^\/auditoria/, "Auditoría"],
   [/^\/ajustes/, "Ajustes"],
+  [/^\/usuarios/, "Usuarios"],
   [/^\/ticket/, "Ticket"],
 ];
 
@@ -66,10 +68,18 @@ export function Layout() {
     setMenu(false);
     openBtn.current?.focus();
   }, []);
-  const { data: me } = useQuery({
-    queryKey: ["me"],
-    queryFn: () => libreriaApi.operators.getMe(),
-  });
+  const session = useSession();
+  const me = session?.user;
+
+  useEffect(() => {
+    if (loc.pathname === "/" && session && !session.user.permissions.includes("WRITE")) {
+      const landing = session.user.permissions.includes("READ") ? "/clientes"
+        : session.user.permissions.includes("IMPORT") ? "/importar"
+        : session.user.permissions.includes("AUDIT") ? "/auditoria"
+        : session.user.permissions.includes("SETTINGS") ? "/ajustes" : null;
+      if (landing) nav(landing, { replace: true });
+    }
+  }, [loc.pathname, session, nav]);
 
   const title =
     TITLES.find(([re]) => re.test(loc.pathname))?.[1] ?? "No encontrado";
@@ -129,7 +139,10 @@ export function Layout() {
           <Icon name="close" /> Cerrar
         </button>
         <nav aria-label="Principal">
-          {NAV.map((n) => (
+          {NAV.filter(n => {
+            const permission = ({ "/": "WRITE", "/importar": "IMPORT", "/auditoria": "AUDIT", "/ajustes": "SETTINGS", "/usuarios": "USERS_MANAGE" } as Record<string,string>)[n.to] ?? "READ";
+            return session?.user.permissions.some(p => p === permission);
+          }).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" viewTransition>
               <Icon name={n.icon} />
               {n.label}
@@ -140,7 +153,7 @@ export function Layout() {
           <span className="muted">Operario</span>
           <div className="operator-name">{me?.name ?? "…"}</div>
           <button type="button" className="btn secondary" onClick={changeOperator}>
-            <Icon name="switch" /> Cambiar operario
+            <Icon name="switch" /> Mi cuenta / Cerrar sesión
           </button>
         </div>
       </aside>
@@ -157,7 +170,7 @@ export function Layout() {
           >
             <Icon name="menu" /> Menú
           </button>
-          <form className="search" role="search" onSubmit={submit}>
+          <form className="search" role="search" onSubmit={submit} hidden={!session?.user.permissions.includes("READ")}>
             <label htmlFor="global-search" className="sr-only">
               Buscar clientes
             </label>

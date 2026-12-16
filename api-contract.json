@@ -1,6 +1,6 @@
 {
   "repository": "xabierscs-developer/app-hub",
-  "revision": "eac8de532b7bc9464fccb89daafc031ca9450953",
+  "revision": "7c04b660c0eee236df86dd11dc78c2a60615c396",
   "specification": "apps/libreria-punto-aparte/openapi.yaml",
   "generatorVersion": "7.28.0"
 }
