@@ -94,7 +94,7 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
   // Anular el consumo conservando el operario en el registro.
   await page.goto(detailUrl);
   await expect(page.getByTestId("balance")).toContainText("17,50");
-  const spendRow = page.getByRole("row").filter({ has: page.locator(".badge.spend") });
+  const spendRow = page.getByRole("row").filter({ has: page.locator('select:has(option[value="SPEND"]:checked)') });
   await spendRow.getByRole("button", { name: "Anular" }).click();
   await page.getByLabel("Motivo (obligatorio)").fill("cobrado por error");
   await page
@@ -112,6 +112,30 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     "Saldo tras la operación",
   );
 
+  expect(errors).toEqual([]);
+});
+
+test("edita el tipo en su columna y permite borrar el cliente por separado", async ({ page }) => {
+  const errors = trackErrors(page);
+  await ensureOperator(page);
+  const name = `Borrado ${Date.now()}`;
+  await createCustomer(page, name);
+  await page.getByLabel("Importe", { exact: true }).fill("10");
+  await page.getByRole("button", { name: /^Ingresar/ }).click();
+  const type = page.getByLabel(/Cambiar tipo del movimiento/);
+  await expect(type).toHaveValue("TOPUP");
+  await expect(type.locator("xpath=ancestor::td/preceding-sibling::td")).toHaveCount(1);
+  page.once("dialog", (dialog) => dialog.accept());
+  await type.selectOption("SPEND");
+  await expect(page.getByTestId("balance")).toContainText("-10,00");
+  await expect(type).toHaveValue("SPEND");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clientes");
+  await expect(page.getByRole("status")).toContainText("Cliente y movimientos eliminados");
   expect(errors).toEqual([]);
 });
 

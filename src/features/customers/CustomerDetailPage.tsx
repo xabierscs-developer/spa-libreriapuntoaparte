@@ -32,6 +32,17 @@ export function CustomerDetailPage() {
     onSuccess: () => { qc.invalidateQueries(); notify("Movimientos trasladados y cliente antiguo eliminado."); navigate(`/clientes/${destination!.id}`); setDestination(null); },
     onError: (e) => notify(friendly(e), "error"),
   });
+  const remove = useMutation({
+    mutationFn: () => management(`/customers/${id}`, "DELETE"),
+    onSuccess: async () => {
+      await qc.cancelQueries({ queryKey: ["customer", id] });
+      qc.removeQueries({ queryKey: ["customer", id] });
+      navigate("/clientes");
+      qc.invalidateQueries({ predicate: (query) => !(query.queryKey[0] === "customer" && query.queryKey[1] === id) });
+      notify("Cliente y movimientos eliminados.");
+    },
+    onError: (e) => notify(friendly(e), "error"),
+  });
   const toggle = useMutation({
     mutationFn: (active: boolean) =>
       active ? libreriaApi.customers.reactivateCustomer({ id }) : libreriaApi.customers.deactivateCustomer({ id }),
@@ -117,6 +128,10 @@ export function CustomerDetailPage() {
             >
               {editing ? "Cerrar edición" : "Editar"}
             </button>
+            <button type="button" className="btn danger" disabled={remove.isPending || merge.isPending || !ledger}
+              onClick={() => {
+                if (window.confirm(`¿Borrar definitivamente a ${c.name}, sus ${ledger?.total} movimientos y su saldo de ${formatCents(c.balanceCents)}? Esta acción no se puede deshacer.`)) remove.mutate();
+              }}>Borrar cliente</button>
             <button
               type="button"
               className="btn secondary"

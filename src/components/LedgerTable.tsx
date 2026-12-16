@@ -174,9 +174,12 @@ export function LedgerTable({
                     </td>
                   )}
                   <td>
-                    <span className={`badge ${e.type.toLowerCase()}`}>
-                      {TYPE_LABELS[e.type]}
-                    </span>
+                    {e.type !== "REVERSAL" && !isReversed ? (
+                      <select aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
+                        onChange={(event) => { if (window.confirm("¿Cambiar el tipo y recalcular el saldo?")) change.mutate({ entry: e, type: event.target.value }); }}>
+                        {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+                      </select>
+                    ) : <span className={`badge ${e.type.toLowerCase()}`}>{TYPE_LABELS[e.type]}</span>}
                     {e.source === "IMPORT" && (
                       <span className="badge">Importado</span>
                     )}
@@ -191,10 +194,6 @@ export function LedgerTable({
                   <td>{e.actor}</td>
                   <td className="row-actions">
                     {e.type !== "REVERSAL" && !isReversed && <>
-                      <select aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
-                        onChange={(event) => { if (window.confirm("¿Cambiar el tipo y recalcular el saldo?")) change.mutate({ entry: e, type: event.target.value }); }}>
-                        {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
-                      </select>
                       {canDelete && <button className="link-btn danger-text" aria-label={`Borrar movimiento ${e.id}`} title="Borrar movimiento" disabled={change.isPending}
                         onClick={() => { if (window.confirm("¿Borrar este movimiento definitivamente y recalcular el saldo?")) change.mutate({ entry: e }); }}><Icon name="trash" /></button>}
                     </>}
