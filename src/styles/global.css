@@ -382,9 +382,17 @@
     display: inline-block; margin-inline-start: 0.375rem; padding: 0.0625rem 0.5rem; border-radius: 999px;
     font-size: 0.75rem; font-weight: 500; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
     &:first-child { margin-inline-start: 0; }
-    &.topup { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-    &.spend { background: var(--warn-soft); color: var(--warn-ink); border-color: transparent; }
+    &.topup { background: light-dark(#e9f7ee, #173b29); color: light-dark(#166534, #86efac); border-color: transparent; }
+    &.spend { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
     &.reversal { background: var(--surface-2); color: var(--ink); border-style: dashed; border-color: var(--line-strong); }
+  }
+  select.badge.type-select {
+    inline-size: auto; min-block-size: 0; max-inline-size: 100%;
+    padding: 0.125rem 1.5rem 0.125rem 0.5rem; line-height: 1.5; cursor: pointer;
+    &:hover:not(:disabled) { border-color: currentColor; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    option { background: var(--surface); color: var(--ink); }
+    @media (pointer: coarse) { min-block-size: var(--target); }
   }
   .totals { font-size: 0.9375rem; }
   pre.json { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; }

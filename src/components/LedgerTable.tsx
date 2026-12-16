@@ -175,7 +175,7 @@ export function LedgerTable({
                   )}
                   <td>
                     {e.type !== "REVERSAL" && !isReversed ? (
-                      <select aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
+                      <select className={`badge type-select ${e.type.toLowerCase()}`} aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
                         onChange={(event) => { if (window.confirm("¿Cambiar el tipo y recalcular el saldo?")) change.mutate({ entry: e, type: event.target.value }); }}>
                         {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                       </select>
