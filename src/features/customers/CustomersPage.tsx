@@ -153,7 +153,7 @@ export function CustomersPage() {
                     {!c.active && <span className="badge">De baja</span>}
                   </td>
                   <td>{c.phone ?? ""}</td>
-                  <td className="r num">{formatCents(c.balanceCents)}</td>
+                  <td className={`r num ${c.balanceCents < 0 ? "neg" : ""}`}>{formatCents(c.balanceCents)}</td>
                   <td>{formatDate(c.lastEntryAt)}</td>
                 </tr>
               ))}

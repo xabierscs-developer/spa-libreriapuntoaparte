@@ -17,8 +17,6 @@ const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/clientes", label: "Clientes", icon: "users" },
   { to: "/movimientos", label: "Movimientos", icon: "ledger" },
   { to: "/panel", label: "Panel", icon: "chart" },
-  { to: "/importar", label: "Importar", icon: "upload" },
-  { to: "/auditoria", label: "Auditoría", icon: "shield" },
   { to: "/ajustes", label: "Ajustes", icon: "settings" },
 ];
 

@@ -1,7 +1,8 @@
+import { Icon } from "./Icon";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { libreriaApi, friendly } from "../api/client";
+import { libreriaApi, management, friendly } from "../api/client";
 import type { LedgerEntry } from "../api/types";
 import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
 import { formatDateTime, TYPE_LABELS } from "../lib/format";
@@ -44,7 +45,7 @@ function ReverseDialog({
       onClose();
     },
     onMutate: () => setError(null),
-    onError: (e) => setError(friendly(e)),
+    onError: (e) => { setError(friendly(e)); notify(friendly(e), "error"); },
   });
 
   return (
@@ -105,12 +106,23 @@ export function LedgerTable({
   entries,
   showCustomer,
   canReverse = true,
+  canDelete = false,
 }: {
   entries: LedgerEntry[];
   showCustomer?: boolean;
   canReverse?: boolean;
+  canDelete?: boolean;
 }) {
   const [target, setTarget] = useState<LedgerEntry | null>(null);
+  const qc = useQueryClient();
+  const { notify } = useToast();
+  const change = useMutation({
+    mutationFn: ({ entry, type }: { entry: LedgerEntry; type?: string }) => type
+      ? management(`/ledger/${entry.id}/type`, "PATCH", { type })
+      : management(`/ledger/${entry.id}`, "DELETE"),
+    onSuccess: () => { qc.invalidateQueries(); notify("Movimiento actualizado. Saldos recalculados."); },
+    onError: (e) => notify(friendly(e), "error"),
+  });
   const reversed = new Set(
     entries.filter((e) => e.reversesEntryId).map((e) => e.reversesEntryId),
   );
@@ -174,10 +186,19 @@ export function LedgerTable({
                     {e.amountCents > 0 ? "+" : ""}
                     {formatCents(e.amountCents)}
                   </td>
-                  <td className="r num">{formatCents(e.balanceAfterCents)}</td>
+                  <td className={`r num ${e.balanceAfterCents < 0 ? "neg" : ""}`}>{formatCents(e.balanceAfterCents)}</td>
                   <td>{e.note ?? ""}</td>
                   <td>{e.actor}</td>
                   <td className="row-actions">
+                    {e.type !== "REVERSAL" && !isReversed && <>
+                      <select aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
+                        onChange={(event) => { if (window.confirm("¿Cambiar el tipo y recalcular el saldo?")) change.mutate({ entry: e, type: event.target.value }); }}>
+                        {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+                      </select>
+                      {canDelete && <button className="link-btn danger-text" aria-label={`Borrar movimiento ${e.id}`} title="Borrar movimiento" disabled={change.isPending}
+                        onClick={() => { if (window.confirm("¿Borrar este movimiento definitivamente y recalcular el saldo?")) change.mutate({ entry: e }); }}><Icon name="trash" /></button>}
+                    </>}
+
                     <Link to={`/ticket/${e.id}`} className="link-btn" viewTransition>
                       Ticket
                     </Link>

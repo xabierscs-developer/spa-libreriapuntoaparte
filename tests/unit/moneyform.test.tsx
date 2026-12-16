@@ -53,17 +53,17 @@ describe("MoneyForm: protecciones de mostrador", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Consumo registrada",
+        "Gasto registrado",
       ),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("/api/v1/customers/7/spends");
+    expect(url).toBe("/api/v1/customers/7/movements");
     const h = new Headers((init as RequestInit).headers);
     expect(h.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(h.get("X-Requested-With")).toBe("papeleria-ui");
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({
-      amountCents: 250,
+      amountCents: 250, type: "SPEND", note: "", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
   });
 
@@ -89,7 +89,7 @@ describe("MoneyForm: protecciones de mostrador", () => {
     await send();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("registrada"),
+      expect(screen.getByRole("status")).toHaveTextContent("registrado"),
     );
     await send();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
@@ -102,10 +102,22 @@ describe("MoneyForm: protecciones de mostrador", () => {
     expect(key(2)).not.toBe(key(0));
   });
 
+  it("envía la fecha elegida para un ingreso", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(ok(entry));
+    wrap(<MoneyForm customerId={7} op="topups" />);
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText("Fecha"));
+    await user.type(screen.getByLabelText("Fecha"), "2025-02-15");
+    await user.type(screen.getByLabelText("Importe"), "10");
+    await user.click(screen.getByRole("button", { name: /Ingresar/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({ date: "2025-02-15", type: "TOPUP", amountCents: 1000 });
+  });
+
   it("no permite enviar importes vacíos o con más de 2 decimales", async () => {
     wrap(<MoneyForm customerId={7} op="topups" />);
     const user = userEvent.setup();
-    const btn = screen.getByRole("button", { name: /Recargar/ });
+    const btn = screen.getByRole("button", { name: /Ingresar/ });
     expect(btn).toBeDisabled();
     await user.type(screen.getByLabelText("Importe"), "1,234");
     expect(btn).toBeDisabled();
@@ -125,7 +137,7 @@ describe("Devoluciones", () => {
     await user.click(screen.getByRole("button", { name: /Devolver/ }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
-      amountCents: 500, note: "cliente se va",
+      amountCents: 500, note: "cliente se va", type: "REFUND", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
   });
 });

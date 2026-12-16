@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   ALREADY_REVERSED: "Este movimiento ya está anulado.",
   ALREADY_A_REVERSAL:
     "Una anulación no se puede anular. Haz un movimiento nuevo.",
-  STALE_VERSION: "Otra persona modificó este cliente. Recarga los datos.",
+  STALE_VERSION: "Otra persona modificó este cliente. Actualiza los datos.",
   FILE_ALREADY_IMPORTED: "Este fichero ya se importó.",
   CUSTOMER_HAS_BALANCE:
     "El cliente tiene saldo: devuélvelo o ajústalo antes de darlo de baja.",
@@ -89,4 +89,20 @@ export async function download(request: Promise<ApiResponse<Blob>>, fallbackName
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Operaciones de mantenimiento complementarias al cliente del contrato publicado.
+export async function management<T = void>(path: string, method: string, body?: unknown, key?: string): Promise<T> {
+  const response = await fetch((import.meta.env.VITE_API_BASE_URL || "/api/v1") + path, {
+    method, credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-Requested-With": "papeleria-ui", ...(key ? { "Idempotency-Key": key } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await toError(response);
+    if (error.code === "OPERATOR_REQUIRED") window.dispatchEvent(new Event("operator-required"));
+    throw error;
+  }
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }

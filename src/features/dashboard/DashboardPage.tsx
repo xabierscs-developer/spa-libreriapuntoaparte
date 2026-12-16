@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { libreriaApi } from "../../api/client";
+import { management } from "../../api/client";
 import { BarChart } from "../../components/BarChart";
 import { EmptyState, ErrorState, SkeletonCards } from "../../components/States";
 import { formatDateTime, todayIso } from "../../lib/format";
@@ -12,8 +12,8 @@ export function DashboardPage() {
   const [to, setTo] = useState(todayIso());
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["dashboard", from, to],
-    queryFn: ({ signal }) =>
-      libreriaApi.dashboard.getDashboardSummary({ from, to }, { signal }),
+    queryFn: () =>
+      management<import("../../api/types").DashboardSummary & { availableBalanceCents: number; pendingDebtCents: number }>(`/dashboard/summary?from=${from}&to=${to}`, "GET"),
     placeholderData: (prev) => prev,
   });
 
@@ -69,22 +69,8 @@ export function DashboardPage() {
       {data && (
         <>
           <dl className="stats">
-            <div>
-              <dt>Saldo total en circulación</dt>
-              <dd className="num">{formatCents(data.totalBalanceCents)}</dd>
-            </div>
-            <div>
-              <dt>Recargas del periodo</dt>
-              <dd className="num">{formatCents(data.totals.topupsCents)}</dd>
-            </div>
-            <div>
-              <dt>Consumos del periodo</dt>
-              <dd className="num">{formatCents(data.totals.spendsCents)}</dd>
-            </div>
-            <div>
-              <dt>Ticket medio</dt>
-              <dd className="num">{formatCents(data.averageTicketCents)}</dd>
-            </div>
+            <div><dt>Saldo disponible actual</dt><dd className="num">{formatCents(data.availableBalanceCents)}</dd></div>
+            <div><dt>Deudas pendientes</dt><dd className="num neg">{formatCents(data.pendingDebtCents)}</dd></div>
             <div>
               <dt>Devoluciones</dt>
               <dd className="num">{formatCents(data.totals.refundsCents)}</dd>
@@ -104,7 +90,7 @@ export function DashboardPage() {
           </dl>
 
           <section className="panel" aria-labelledby="ch-h">
-            <h2 id="ch-h">Recargas y consumos por día</h2>
+            <h2 id="ch-h">Ingresos y gastos por día</h2>
             {data.series.length === 0 ? (
               <EmptyState title="Sin movimientos en este periodo" icon="chart">
                 Prueba con otro rango de fechas.
@@ -117,8 +103,8 @@ export function DashboardPage() {
           <div className="grid-2">
             <RankingTable
               id="t1"
-              title="Top por consumo"
-              head="Consumo"
+              title="Top por gasto"
+              head="Gasto"
               rows={data.topCustomersBySpend.map((c) => ({ id: c.id, name: c.name, cents: c.spendCents }))}
             />
             <RankingTable
@@ -157,7 +143,7 @@ function RankingTable({ id, title, head, rows }: {
                 <td>
                   <Link to={`/clientes/${c.id}`}>{c.name}</Link>
                 </td>
-                <td className="r num">{formatCents(c.cents)}</td>
+                <td className={`r num ${c.cents < 0 ? "neg" : ""}`}>{formatCents(c.cents)}</td>
               </tr>
             ))}
             {rows.length === 0 && (

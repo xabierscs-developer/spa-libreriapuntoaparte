@@ -1,7 +1,9 @@
+import { CustomerPicker } from "../../components/CustomerPicker";
+import type { Suggestion } from "../../api/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { libreriaApi, friendly } from "../../api/client";
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { libreriaApi, management, friendly } from "../../api/client";
 import { useCustomer, useLedger } from "../../api/hooks";
 import { LedgerTable } from "../../components/LedgerTable";
 import { MoneyForm, OP_INFO, type Op } from "../../components/MoneyForm";
@@ -14,6 +16,8 @@ import { CustomerForm } from "./CustomerForm";
 const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
 
 export function CustomerDetailPage() {
+  const navigate = useNavigate();
+  const [destination, setDestination] = useState<Suggestion | null>(null);
   const id = Number(useParams().id);
   const { data: c, isLoading, error } = useCustomer(id);
   const [op, setOp] = useState<Op>("topups");
@@ -23,6 +27,11 @@ export function CustomerDetailPage() {
   const qc = useQueryClient();
   const { notify } = useToast();
 
+  const merge = useMutation({
+    mutationFn: () => management(`/customers/${id}/merge/${destination!.id}`, "POST"),
+    onSuccess: () => { qc.invalidateQueries(); notify("Movimientos trasladados y cliente antiguo eliminado."); navigate(`/clientes/${destination!.id}`); setDestination(null); },
+    onError: (e) => notify(friendly(e), "error"),
+  });
   const toggle = useMutation({
     mutationFn: (active: boolean) =>
       active ? libreriaApi.customers.reactivateCustomer({ id }) : libreriaApi.customers.deactivateCustomer({ id }),
@@ -62,7 +71,7 @@ export function CustomerDetailPage() {
         </div>
         <div className="balance-box">
           <p className="muted">Saldo</p>
-          <p className="balance" data-testid="balance">
+          <p className={`balance ${c.balanceCents < 0 ? "neg" : ""}`} data-testid="balance">
             {formatCents(c.balanceCents)}
           </p>
         </div>
@@ -133,9 +142,17 @@ export function CustomerDetailPage() {
         )}
       </section>
 
+      <section className="panel stack" aria-labelledby="merge-h">
+        <h2 id="merge-h">Fusionar con otro cliente</h2>
+        <p>Este cliente se eliminará al trasladar todos sus movimientos al cliente elegido. Se conservarán los datos del destino.</p>
+        <CustomerPicker onPick={setDestination} />
+        {destination && <p>Origen: {c.name}. Destino: {destination.name}. Movimientos: {ledger?.total ?? "…"}. Saldo resultante: {formatCents(c.balanceCents + destination.balanceCents)}.</p>}
+        <button className="btn danger" disabled={!destination || destination.id === id || merge.isPending || !ledger}
+          onClick={() => { if (window.confirm(`¿Trasladar ${ledger?.total} movimientos de ${c.name} a ${destination?.name} y borrar ${c.name}?`)) merge.mutate(); }}>Fusionar y eliminar origen</button>
+      </section>
       <section aria-labelledby="hist-h">
         <h2 id="hist-h">Historial</h2>
-        <LedgerTable entries={ledger?.items ?? []} />
+        <LedgerTable entries={ledger?.items ?? []} canDelete />
         <Pager page={page} pages={pages} onPage={setPage} label="Paginación del historial" />
       </section>
     </div>

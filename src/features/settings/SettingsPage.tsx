@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { libreriaApi, download, friendly } from "../../api/client";
@@ -69,7 +70,7 @@ export function SettingsPage() {
   return (
     <div className="stack-lg">
       <section className="view-heading">
-        <h1>Ajustes</h1>
+        <h1>Ajustes</h1><nav className="actions" aria-label="Herramientas"><Link to="/importar">Importar</Link><Link to="/auditoria">Auditoría</Link></nav>
       </section>
 
 

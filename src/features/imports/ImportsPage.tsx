@@ -154,7 +154,7 @@ export function ImportsPage() {
                 Clientes (con saldo inicial opcional)
               </option>
               <option value="MOVEMENTS">
-                Movimientos (recargas y consumos)
+                Movimientos (ingresos y gastos)
               </option>
             </select>
           </div>
