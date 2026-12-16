@@ -3,8 +3,8 @@ import { Icon } from "./Icon";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { management, friendly } from "../api/client";
-import type { LedgerEntry } from "../api/types";
+import { libreriaApi, friendly } from "../api/client";
+import type { LedgerEntry, MovementTypeInput } from "../api/types";
 import { formatDateTime, TYPE_LABELS } from "../lib/format";
 import { formatCents } from "../lib/money";
 import { useToast } from "./Toast";
@@ -17,13 +17,14 @@ export function LedgerTable({
   entries: LedgerEntry[];
   showCustomer?: boolean;
 }) {
-  const [confirmation, setConfirmation] = useState<{ entry: LedgerEntry; type?: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ entry: LedgerEntry; type?: MovementTypeInput["type"] } | null>(null);
   const qc = useQueryClient();
   const { notify } = useToast();
   const change = useMutation({
-    mutationFn: ({ entry, type }: { entry: LedgerEntry; type?: string }) => type
-      ? management(`/ledger/${entry.id}/type`, "PATCH", { type })
-      : management(`/ledger/${entry.id}`, "DELETE"),
+    mutationFn: async ({ entry, type }: { entry: LedgerEntry; type?: MovementTypeInput["type"] }) => {
+      if (type) await libreriaApi.movementManagement.correctMovementType({ id: entry.id, movementTypeInput: { type } });
+      else await libreriaApi.movementManagement.deleteMovement({ id: entry.id });
+    },
     onSuccess: (_result, variables) => { qc.invalidateQueries(); notify(variables.type ? "Tipo de movimiento actualizado. Saldo recalculado." : "Movimiento borrado. Saldo recalculado."); },
     onError: (e) => notify(friendly(e), "error"),
   });
@@ -80,7 +81,7 @@ export function LedgerTable({
                   <td>
                     {e.type !== "REVERSAL" && !isReversed ? (
                       <select className={`badge type-select ${e.type.toLowerCase()}`} aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
-                        onChange={(event) => setConfirmation({ entry: e, type: event.target.value })}>
+                        onChange={(event) => setConfirmation({ entry: e, type: event.target.value as MovementTypeInput["type"] })}>
                         {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                       </select>
                     ) : <span className={`badge ${e.type.toLowerCase()}`}>{TYPE_LABELS[e.type]}</span>}

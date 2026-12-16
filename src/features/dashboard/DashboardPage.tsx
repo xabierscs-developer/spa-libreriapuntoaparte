@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { management } from "../../api/client";
+import { libreriaApi } from "../../api/client";
 import { BarChart } from "../../components/BarChart";
 import { EmptyState, ErrorState, SkeletonCards } from "../../components/States";
 import { formatDateTime, todayIso } from "../../lib/format";
@@ -12,8 +12,8 @@ export function DashboardPage() {
   const [to, setTo] = useState(todayIso());
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["dashboard", from, to],
-    queryFn: () =>
-      management<import("../../api/types").DashboardSummary & { availableBalanceCents: number; pendingDebtCents: number }>(`/dashboard/summary?from=${from}&to=${to}`, "GET"),
+    queryFn: ({ signal }) =>
+      libreriaApi.dashboard.getDashboardSummary({ from, to }, { signal }),
     placeholderData: (prev) => prev,
   });
 

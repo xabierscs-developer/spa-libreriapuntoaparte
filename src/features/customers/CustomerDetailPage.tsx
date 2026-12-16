@@ -4,7 +4,7 @@ import type { Suggestion } from "../../api/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { libreriaApi, management, friendly } from "../../api/client";
+import { libreriaApi, friendly } from "../../api/client";
 import { useCustomer, useLedger } from "../../api/hooks";
 import { LedgerTable } from "../../components/LedgerTable";
 import { MoneyForm, OP_INFO, type Op } from "../../components/MoneyForm";
@@ -30,12 +30,12 @@ export function CustomerDetailPage() {
   const { notify } = useToast();
 
   const merge = useMutation({
-    mutationFn: () => management(`/customers/${id}/merge/${destination!.id}`, "POST"),
+    mutationFn: () => libreriaApi.movementManagement.mergeCustomers({ source: id, target: destination!.id }),
     onSuccess: () => { qc.invalidateQueries(); notify("Movimientos trasladados y cliente antiguo eliminado."); navigate(`/clientes/${destination!.id}`); setDestination(null); },
     onError: (e) => notify(friendly(e), "error"),
   });
   const remove = useMutation({
-    mutationFn: () => management(`/customers/${id}`, "DELETE"),
+    mutationFn: () => libreriaApi.movementManagement.deleteCustomerPermanently({ id }),
     onSuccess: async () => {
       await qc.cancelQueries({ queryKey: ["customer", id] });
       qc.removeQueries({ queryKey: ["customer", id] });

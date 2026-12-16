@@ -1,6 +1,6 @@
 import {
   AuditApi, BackupsApi, Configuration, CustomersApi, DashboardApi, ExportsApi,
-  FetchError, HealthApi, ImportsApi, LedgerApi, OperatorsApi, ReceiptsApi, SettingsApi,
+  FetchError, HealthApi, ImportsApi, LedgerApi, MovementManagementApi, OperatorsApi, ReceiptsApi, SettingsApi,
   type ApiResponse,
 } from "../generated/app-hub";
 
@@ -65,6 +65,7 @@ const configuration = new Configuration({
 export const libreriaApi = {
   customers: new CustomersApi(configuration),
   ledger: new LedgerApi(configuration),
+  movementManagement: new MovementManagementApi(configuration),
   operators: new OperatorsApi(configuration),
   settings: new SettingsApi(configuration),
   health: new HealthApi(configuration),
@@ -89,20 +90,4 @@ export async function download(request: Promise<ApiResponse<Blob>>, fallbackName
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// Operaciones de mantenimiento complementarias al cliente del contrato publicado.
-export async function management<T = void>(path: string, method: string, body?: unknown, key?: string): Promise<T> {
-  const response = await fetch((import.meta.env.VITE_API_BASE_URL || "/api/v1") + path, {
-    method, credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "papeleria-ui", ...(key ? { "Idempotency-Key": key } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const error = await toError(response);
-    if (error.code === "OPERATOR_REQUIRED") window.dispatchEvent(new Event("operator-required"));
-    throw error;
-  }
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
 }

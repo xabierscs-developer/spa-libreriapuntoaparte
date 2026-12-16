@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { management, friendly } from "../api/client";
+import { libreriaApi, friendly } from "../api/client";
 import type { LedgerEntry } from "../api/types";
 import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
 import { formatCents } from "../lib/money";
@@ -62,10 +62,12 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
 
   const send = () => {
     if (cents === null) throw new Error("Indica un importe");
-    return management<LedgerEntry>(`/customers/${customerId}/movements`, "POST", {
-      type: ({ topups: "TOPUP", spends: "SPEND", refunds: "REFUND", adjustments: "ADJUST" })[op],
-      amountCents: cents, note: note.trim(), date,
-    }, key.get());
+    return libreriaApi.movementManagement.createDatedMovement({
+      id: customerId, idempotencyKey: key.get(), datedMovementInput: {
+        type: ({ topups: "TOPUP", spends: "SPEND", refunds: "REFUND", adjustments: "ADJUST" } as const)[op],
+        amountCents: cents, note: note.trim(), date,
+      },
+    });
   };
 
   const m = useMutation({
