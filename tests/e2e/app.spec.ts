@@ -67,12 +67,12 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     .click();
   await expect(page.getByTestId("balance")).toContainText("0,00");
 
-  await page.getByRole("radio", { name: "Recarga" }).click();
+  await page.getByRole("radio", { name: "Ingreso" }).click();
   await page.getByLabel("Importe", { exact: true }).fill("20");
-  await page.getByRole("button", { name: /^Recargar/ }).click();
+  await page.getByRole("button", { name: /^Ingresar/ }).click();
   await expect(page.getByTestId("balance")).toContainText("20,00");
 
-  await page.getByRole("radio", { name: "Consumo" }).click();
+  await page.getByRole("radio", { name: "Gasto" }).click();
   await page.getByLabel("Importe", { exact: true }).fill("2,50");
   await page.getByRole("button", { name: /^Cobrar/ }).dblclick(); // doble clic: solo un cobro
   await expect(page.getByTestId("balance")).toContainText("17,50");
@@ -81,18 +81,20 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     fullPage: true,
   });
 
-  // Saldo insuficiente
+  // El gasto puede dejar deuda; el borrado desde el cliente restaura el saldo.
   await page.getByLabel("Importe", { exact: true }).fill("100");
   await page.getByRole("button", { name: /^Cobrar/ }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Saldo insuficiente" }),
-  ).toBeVisible();
+  await expect(page.getByTestId("balance")).toContainText("-82,50");
+  await expect(page.getByTestId("balance")).toHaveClass(/neg/);
+  await page.goto(detailUrl);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("row").filter({ hasText: "-100,00" }).getByRole("button", { name: /Borrar movimiento/ }).click();
   await expect(page.getByTestId("balance")).toContainText("17,50");
 
   // Anular el consumo conservando el operario en el registro.
   await page.goto(detailUrl);
   await expect(page.getByTestId("balance")).toContainText("17,50");
-  const spendRow = page.getByRole("row").filter({ hasText: "Consumo" });
+  const spendRow = page.getByRole("row").filter({ has: page.locator(".badge.spend") });
   await spendRow.getByRole("button", { name: "Anular" }).click();
   await page.getByLabel("Motivo (obligatorio)").fill("cobrado por error");
   await page
@@ -110,15 +112,7 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     "Saldo tras la operación",
   );
 
-  // El saldo insuficiente provoca un 409 esperado en la consola del navegador.
-  const unexpected = errors.filter(
-    (e) =>
-      !/Failed to load resource: the server responded with a status of 409/.test(
-        e,
-      ),
-  );
-  expect(unexpected).toEqual([]);
-  expect(errors.filter((e) => /409/.test(e))).toHaveLength(1);
+  expect(errors).toEqual([]);
 });
 
 test("auditoría, movimientos, panel y exportaciones", async ({ page }) => {
@@ -134,7 +128,7 @@ test("auditoría, movimientos, panel y exportaciones", async ({ page }) => {
   await expect(page.getByText(/movimientos · Entradas/)).toBeVisible();
 
   await page.goto("/#/panel");
-  await expect(page.getByText("Saldo total en circulación")).toBeVisible();
+  await expect(page.getByText("Saldo disponible actual")).toBeVisible();
 
   const csv = await page.request.get("/api/v1/exports/customers.csv");
   expect(csv.ok()).toBeTruthy();
