@@ -1,6 +1,6 @@
 # CI/CD: PR -> tests + calidad; develop -> build + deploy PRE; main / tag vX.Y.Z -> build, PRE, aprobación manual, PRO.
-# Los workflows reutilizables viven en app-hub y se referencian por rama (@develop). Cuando estén estables,
-# fíjalos a un tag inmutable (p. ej. @v1.0.0) o a un SHA de commit.
+# Reutilizables fijados a un SHA revisado de app-hub; actualizar mediante PR.
+# Los secretos de deploy y Tailscale se leen exclusivamente desde los environments.
 name: ci-cd
 on:
   pull_request:
@@ -9,8 +9,13 @@ on:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
+      source-ref:
+        description: Rama a probar en PRE (ejecutar este workflow desde develop protegido)
+        type: string
+        required: true
+        default: develop
       backend-ref:
-        description: Rama o tag de libreria-punto-aparte para el job e2e
+        description: Rama protegida de libreria-punto-aparte para el job e2e
         type: string
         default: develop
 
@@ -18,15 +23,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-cd-${{ github.ref }}
+  group: ci-cd-${{ github.event_name == 'workflow_dispatch' && inputs.source-ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  source:
+    uses: xabierscs-developer/app-hub/.github/workflows/resolve-source.yaml@15b50ff31d2952395e08dea73158d36fc305f594
+    with:
+      source-ref: ${{ inputs.source-ref || '' }}
+      backend-ref: ${{ inputs.backend-ref || 'develop' }}
+
   test:
+    needs: [source]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -34,7 +49,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ github.event_name != 'workflow_dispatch' && 'npm' || '' }}
       # setup-java sigue siendo necesario: npm test/build ejecutan api:generate (OpenAPI Generator es un .jar) fuera de Docker.
       - run: npm ci
       - run: npm test
@@ -46,16 +62,21 @@ jobs:
   # E2E manual: necesita backend real. Construye el backend desde el repo hermano (rama `backend-ref`) y MySQL 8.4.
   # Si el repo del backend es privado, define el secreto BACKEND_READ_TOKEN (PAT con lectura de contenido).
   e2e:
+    needs: [source]
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: xabierscs-developer/libreria-punto-aparte
-          ref: ${{ inputs.backend-ref }}
+          ref: ${{ needs.source.outputs.backend-sha }}
           token: ${{ secrets.BACKEND_READ_TOKEN || github.token }}
+          persist-credentials: false
           path: backend-repo
       - name: Construir backend
         run: docker build -t libreria-server backend-repo
@@ -88,7 +109,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ github.event_name != 'workflow_dispatch' && 'npm' || '' }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -102,18 +124,21 @@ jobs:
           path: test-results
           if-no-files-found: ignore
   quality:
-    uses: xabierscs-developer/app-hub/.github/workflows/quality.yaml@develop
+    needs: [source]
+    uses: xabierscs-developer/app-hub/.github/workflows/quality.yaml@15b50ff31d2952395e08dea73158d36fc305f594
     permissions:
       contents: read
       security-events: write
       actions: read
     with:
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
       codeql-language: javascript-typescript
 
   image:
     needs: [test, quality]
     if: github.event_name == 'push'
-    uses: xabierscs-developer/app-hub/.github/workflows/build-image.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/build-image.yaml@15b50ff31d2952395e08dea73158d36fc305f594
     permissions:
       contents: read
       packages: write
@@ -121,13 +146,43 @@ jobs:
     with:
       image-name: ghcr.io/xabierscs-developer/spa-libreriapuntoaparte
 
+  manual-image:
+    needs: [source, test, quality, e2e]
+    if: github.event_name == 'workflow_dispatch'
+    uses: xabierscs-developer/app-hub/.github/workflows/build-pre-image.yaml@15b50ff31d2952395e08dea73158d36fc305f594
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
+
+  manual-pre:
+    needs: [source, manual-image]
+    if: github.event_name == 'workflow_dispatch'
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@15b50ff31d2952395e08dea73158d36fc305f594
+    with:
+      hub-ref: 15b50ff31d2952395e08dea73158d36fc305f594
+      app: libreria
+      env: pre
+      images: ${{ needs.manual-image.outputs.image }}
+      source-sha: ${{ needs.source.outputs.sha }}
+      source-ref: ${{ needs.source.outputs.ref }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+      DEPLOY_TOKEN_PRE: ${{ secrets.DEPLOY_TOKEN_PRE }}
+      HUB_READ_TOKEN: ${{ secrets.HUB_READ_TOKEN }}
+
   deploy-pre:
     needs: [image]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@15b50ff31d2952395e08dea73158d36fc305f594
     permissions:
       contents: read
     with:
+      hub-ref: 15b50ff31d2952395e08dea73158d36fc305f594
       app: libreria
       env: pre
       images: ${{ needs.image.outputs.image }}
@@ -141,10 +196,11 @@ jobs:
   deploy-pro:
     needs: [image, deploy-pre]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@develop
+    uses: xabierscs-developer/app-hub/.github/workflows/deploy.yaml@15b50ff31d2952395e08dea73158d36fc305f594
     permissions:
       contents: read
     with:
+      hub-ref: 15b50ff31d2952395e08dea73158d36fc305f594
       app: libreria
       env: pro
       images: ${{ needs.image.outputs.image }}
