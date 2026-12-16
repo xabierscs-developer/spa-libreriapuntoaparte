@@ -57,6 +57,7 @@ function RowsTable({
 
 export function ImportsPage() {
   const [kind, setKind] = useState<"CUSTOMERS" | "MOVEMENTS">("CUSTOMERS");
+  const [preserveBalance, setPreserveBalance] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
@@ -72,7 +73,10 @@ export function ImportsPage() {
     mutationFn: async () => {
       const f = file.current?.files?.[0];
       if (!f) throw new Error("Elige un fichero .csv o .xlsx");
-      return libreriaApi.imports.uploadImport({ kind, file: f });
+      return libreriaApi.imports.uploadImport({
+        kind: kind === "MOVEMENTS" && preserveBalance ? "MOVEMENT_HISTORY" : kind,
+        file: f,
+      });
     },
     onSuccess: (j) => {
       setJobId(j.id);
@@ -141,7 +145,10 @@ export function ImportsPage() {
             <select
               id="ik"
               value={kind}
-              onChange={(e) => setKind(e.target.value as typeof kind)}
+              onChange={(e) => {
+                setKind(e.target.value as typeof kind);
+                setPreserveBalance(false);
+              }}
             >
               <option value="CUSTOMERS">
                 Clientes (con saldo inicial opcional)
@@ -163,6 +170,16 @@ export function ImportsPage() {
             {upload.isPending ? "Validando…" : "Subir y validar"}
           </button>
         </form>
+        {kind === "MOVEMENTS" && (
+          <label>
+            <input
+              type="checkbox"
+              checked={preserveBalance}
+              onChange={(e) => setPreserveBalance(e.target.checked)}
+            />{" "}
+            Estos movimientos ya están incluidos en el saldo actual
+          </label>
+        )}
         <p className="muted">
           Plantillas:{" "}
           <DownloadLink request={() => libreriaApi.imports.downloadImportTemplateRaw({ file: `${kind.toLowerCase()}.csv` })} filename="plantilla.csv">
@@ -178,6 +195,11 @@ export function ImportsPage() {
       {job && (
         <section className="stack" aria-labelledby="prev-h">
           <h2 id="prev-h">Vista previa: {job.fileName}</h2>
+          {job.kind === "MOVEMENTS" && (
+            <p>{job.preserveBalance
+              ? "Los movimientos se guardarán en el historial y cada cliente conservará su saldo actual."
+              : "Los movimientos se aplicarán al saldo de cada cliente."}</p>
+          )}
           <p className="totals" role="status">
             {job.totalRows} filas ·{" "}
             <strong className="pos">{job.okRows} correctas</strong> ·{" "}
