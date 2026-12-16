@@ -24,7 +24,7 @@ const height = (pct: number) => ({ "--v": pct }) as CSSProperties;
 
 /**
  * Gráfico de barras agrupadas con HTML y CSS (sin librería): los colores salen de los tokens,
- * las barras de consumo llevan trama además de color, cada día es enfocable con teclado y hay
+ * las barras de gasto llevan trama además de color, cada día es enfocable con teclado y hay
  * una tabla equivalente. Los importes se mantienen en céntimos enteros.
  */
 export function BarChart({ data }: { data: DayPoint[] }) {
@@ -35,8 +35,8 @@ export function BarChart({ data }: { data: DayPoint[] }) {
   return (
     <div>
       <p className="chart-legend" aria-hidden="true">
-        <span><i className="swatch" />Recargas</span>
-        <span><i className="swatch spend" />Consumos</span>
+        <span><i className="swatch" />Ingresos</span>
+        <span><i className="swatch spend" />Gastos</span>
       </p>
       <div className="chart">
         <div className="chart-axis" aria-hidden="true">
@@ -45,20 +45,20 @@ export function BarChart({ data }: { data: DayPoint[] }) {
           ))}
         </div>
         <div className="chart-scroll">
-          <ol className="chart-bars" role="list" aria-label="Recargas y consumos por día">
+          <ol className="chart-bars" role="list" aria-label="Ingresos y gastos por día">
             {data.map((d, i) => (
               <li
                 key={d.day}
                 tabIndex={0}
-                aria-label={`${label(d.day)}: recargas ${formatCents(d.topupsCents)}, consumos ${formatCents(d.spendsCents)}`}
+                aria-label={`${label(d.day)}: ingresos ${formatCents(d.topupsCents)}, gastos ${formatCents(d.spendsCents)}`}
               >
                 <span className="bar" style={height(pct(d.topupsCents))} aria-hidden="true" />
                 <span className="bar spend" style={height(pct(d.spendsCents))} aria-hidden="true" />
                 {i % step === 0 && <span className="tick" aria-hidden="true">{label(d.day)}</span>}
                 <span className="tip" aria-hidden="true">
                   {label(d.day)}<br />
-                  Recargas {formatCents(d.topupsCents)}<br />
-                  Consumos {formatCents(d.spendsCents)}
+                  Ingresos {formatCents(d.topupsCents)}<br />
+                  Gastos {formatCents(d.spendsCents)}
                 </span>
               </li>
             ))}
@@ -72,8 +72,8 @@ export function BarChart({ data }: { data: DayPoint[] }) {
             <thead>
               <tr>
                 <th scope="col">Día</th>
-                <th scope="col" className="r">Recargas</th>
-                <th scope="col" className="r">Consumos</th>
+                <th scope="col" className="r">Ingresos</th>
+                <th scope="col" className="r">Gastos</th>
               </tr>
             </thead>
             <tbody>

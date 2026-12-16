@@ -48,7 +48,7 @@ export function ReceiptPage() {
         {e.note && <p>Nota: {e.note}</p>}
         <p>
           Saldo tras la operación:{" "}
-          <strong className="num">{formatCents(e.balanceAfterCents)}</strong>
+          <strong className={`num ${e.balanceAfterCents < 0 ? "neg" : ""}`}>{formatCents(e.balanceAfterCents)}</strong>
         </p>
         <p className="muted">Atendido por {e.actor}</p>
         <hr />

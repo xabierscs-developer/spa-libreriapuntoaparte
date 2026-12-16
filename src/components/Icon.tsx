@@ -1,6 +1,7 @@
 import type { SVGProps } from "react";
 
 const PATHS = {
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7M14 10v7",
   cash: "M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 6V4h10v2M7 12h3M14 12h3M7 15.5h10",
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 14.4c1.8.8 3 2.6 3 5.6",
   ledger: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",

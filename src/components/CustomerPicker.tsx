@@ -97,7 +97,7 @@ export function CustomerPicker({
                   {s.phone ? ` · ${s.phone}` : ""}
                 </small>
               </span>
-              <span className="num">{formatCents(s.balanceCents)}</span>
+              <span className={`num ${s.balanceCents < 0 ? "neg" : ""}`}>{formatCents(s.balanceCents)}</span>
             </li>
           ))}
           {!isFetching && data.length === 0 && (

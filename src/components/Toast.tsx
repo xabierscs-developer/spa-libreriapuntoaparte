@@ -30,7 +30,7 @@ function ToastItem({ item, onClose }: { item: Item; onClose: (id: number) => voi
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const arm = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onClose(item.id), item.kind === "error" ? 9000 : 5000);
+    timer.current = setTimeout(() => onClose(item.id), 5000);
   }, [item.id, item.kind, onClose]);
 
   useEffect(() => {

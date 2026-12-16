@@ -48,7 +48,7 @@ test("recuerda el operario y permite cambiarlo en un puesto compartido", async (
   await expect(page.getByText(`Operaria ${testInfo.project.name}`, { exact: true })).toBeVisible();
 });
 
-test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
+test("primer arranque, caja, ingreso, gasto, borrado y ticket", async ({
   page,
 }, testInfo) => {
   const errors = trackErrors(page);
@@ -67,12 +67,12 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     .click();
   await expect(page.getByTestId("balance")).toContainText("0,00");
 
-  await page.getByRole("radio", { name: "Recarga" }).click();
+  await page.getByRole("radio", { name: "Ingreso" }).click();
   await page.getByLabel("Importe", { exact: true }).fill("20");
-  await page.getByRole("button", { name: /^Recargar/ }).click();
+  await page.getByRole("button", { name: /^Ingresar/ }).click();
   await expect(page.getByTestId("balance")).toContainText("20,00");
 
-  await page.getByRole("radio", { name: "Consumo" }).click();
+  await page.getByRole("radio", { name: "Gasto" }).click();
   await page.getByLabel("Importe", { exact: true }).fill("2,50");
   await page.getByRole("button", { name: /^Cobrar/ }).dblclick(); // doble clic: solo un cobro
   await expect(page.getByTestId("balance")).toContainText("17,50");
@@ -81,28 +81,25 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     fullPage: true,
   });
 
-  // Saldo insuficiente
+  // El gasto puede dejar deuda; el borrado desde el cliente restaura el saldo.
   await page.getByLabel("Importe", { exact: true }).fill("100");
   await page.getByRole("button", { name: /^Cobrar/ }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Saldo insuficiente" }),
-  ).toBeVisible();
+  await expect(page.getByTestId("balance")).toContainText("-82,50");
+  await expect(page.getByTestId("balance")).toHaveClass(/neg/);
+  await page.goto(detailUrl);
+  await page.getByRole("row").filter({ hasText: "-100,00" }).getByRole("button", { name: /Borrar movimiento/ }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este movimiento?" }).getByRole("button", { name: "Borrar movimiento", exact: true }).click();
   await expect(page.getByTestId("balance")).toContainText("17,50");
 
-  // Anular el consumo conservando el operario en el registro.
+  // Borrar el gasto desde la papelera, en lugar de anularlo.
   await page.goto(detailUrl);
   await expect(page.getByTestId("balance")).toContainText("17,50");
-  const spendRow = page.getByRole("row").filter({ hasText: "Consumo" });
-  await spendRow.getByRole("button", { name: "Anular" }).click();
-  await page.getByLabel("Motivo (obligatorio)").fill("cobrado por error");
-  await page
-    .getByRole("button", { name: /^Anular/ })
-    .last()
-    .click();
+  const spendRow = page.getByRole("row").filter({ has: page.locator('select:has(option[value="SPEND"]:checked)') });
+  await expect(page.getByRole("button", { name: "Anular", exact: true })).toHaveCount(0);
+  await spendRow.getByRole("button", { name: /Borrar movimiento/ }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este movimiento?" }).getByRole("button", { name: "Borrar movimiento", exact: true }).click();
   await expect(page.getByTestId("balance")).toContainText("20,00");
-  await expect(
-    page.getByRole("row").filter({ hasText: "Anulado" }),
-  ).toHaveCount(1);
+  await expect(spendRow).toHaveCount(0);
 
   // Ticket imprimible
   await page.getByRole("link", { name: "Ticket" }).first().click();
@@ -110,15 +107,31 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
     "Saldo tras la operación",
   );
 
-  // El saldo insuficiente provoca un 409 esperado en la consola del navegador.
-  const unexpected = errors.filter(
-    (e) =>
-      !/Failed to load resource: the server responded with a status of 409/.test(
-        e,
-      ),
-  );
-  expect(unexpected).toEqual([]);
-  expect(errors.filter((e) => /409/.test(e))).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("edita el tipo en su columna y permite borrar el cliente por separado", async ({ page }) => {
+  const errors = trackErrors(page);
+  await ensureOperator(page);
+  const name = `Borrado ${Date.now()}`;
+  await createCustomer(page, name);
+  await page.getByLabel("Importe", { exact: true }).fill("10");
+  await page.getByRole("button", { name: /^Ingresar/ }).click();
+  const type = page.getByLabel(/Cambiar tipo del movimiento/);
+  await expect(type).toHaveValue("TOPUP");
+  await expect(type.locator("xpath=ancestor::td/preceding-sibling::td")).toHaveCount(1);
+  await type.selectOption("SPEND");
+  await page.getByRole("dialog", { name: "Cambiar tipo de movimiento" }).getByRole("button", { name: "Guardar cambio", exact: true }).click();
+  await expect(page.getByTestId("balance")).toContainText("-10,00");
+  await expect(type).toHaveValue("SPEND");
+  await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este cliente?" }).getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este cliente?" }).getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clientes");
+  await expect(page.getByRole("status")).toContainText("Cliente y movimientos eliminados");
+  expect(errors).toEqual([]);
 });
 
 test("auditoría, movimientos, panel y exportaciones", async ({ page }) => {
@@ -134,7 +147,7 @@ test("auditoría, movimientos, panel y exportaciones", async ({ page }) => {
   await expect(page.getByText(/movimientos · Entradas/)).toBeVisible();
 
   await page.goto("/#/panel");
-  await expect(page.getByText("Saldo total en circulación")).toBeVisible();
+  await expect(page.getByText("Saldo disponible actual")).toBeVisible();
 
   const csv = await page.request.get("/api/v1/exports/customers.csv");
   expect(csv.ok()).toBeTruthy();

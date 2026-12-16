@@ -154,7 +154,7 @@ export function ImportsPage() {
                 Clientes (con saldo inicial opcional)
               </option>
               <option value="MOVEMENTS">
-                Movimientos (recargas y consumos)
+                Movimientos (ingresos y gastos)
               </option>
             </select>
           </div>
@@ -170,6 +170,9 @@ export function ImportsPage() {
             {upload.isPending ? "Validando…" : "Subir y validar"}
           </button>
         </form>
+        <p className="muted">{kind === "CUSTOMERS"
+          ? "El saldo inicial puede ser positivo, negativo o cero (por ejemplo, -75,00)."
+          : "Admite importes positivos o negativos, con coma o punto decimal. Los importes negativos se importan como gastos; revisa el tipo en la vista previa. Tipo: INGRESO/TOPUP o GASTO/SPEND. Las filas con importe cero se aceptan sin generar un movimiento."}</p>
         {kind === "MOVEMENTS" && (
           <label>
             <input

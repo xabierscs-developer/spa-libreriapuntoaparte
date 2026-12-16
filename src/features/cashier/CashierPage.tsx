@@ -23,7 +23,7 @@ export function CashierPage() {
     <div className="stack-lg">
       <section className="view-heading">
         <h1>Caja</h1>
-        <p>Busca al cliente, elige recarga o consumo e introduce el importe.</p>
+        <p>Busca al cliente, elige ingreso o gasto e introduce el importe.</p>
       </section>
 
       <section className="panel" aria-label="Cliente">
@@ -38,7 +38,7 @@ export function CashierPage() {
 
       {!picked && (
         <EmptyState title="Ningún cliente seleccionado" icon="users">
-          Escribe un nombre, código, teléfono o documento para empezar a cobrar o recargar.
+          Escribe un nombre, código, teléfono o documento para empezar a cobrar o ingresar.
         </EmptyState>
       )}
 
@@ -50,7 +50,7 @@ export function CashierPage() {
                 {customer.code} ·{" "}
                 <Link to={`/clientes/${customer.id}`}>{customer.name}</Link>
               </p>
-              <p className="balance" data-testid="balance">
+              <p className={`balance ${customer.balanceCents < 0 ? "neg" : ""}`} data-testid="balance">
                 {formatCents(customer.balanceCents)}
               </p>
               <p className="muted">Saldo disponible</p>
@@ -85,7 +85,7 @@ export function CashierPage() {
                     className={mode === m ? "on" : ""}
                     onClick={() => setMode(m)}
                   >
-                    {m === "spends" ? "Consumo" : "Recarga"}
+                    {m === "spends" ? "Gasto" : "Ingreso"}
                   </button>
                 ))}
               </div>
