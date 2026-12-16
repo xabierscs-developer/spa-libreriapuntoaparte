@@ -1,126 +1,30 @@
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { libreriaApi, management, friendly } from "../api/client";
+import { management, friendly } from "../api/client";
 import type { LedgerEntry } from "../api/types";
-import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
 import { formatDateTime, TYPE_LABELS } from "../lib/format";
 import { formatCents } from "../lib/money";
 import { useToast } from "./Toast";
 import { EmptyState } from "./States";
 
-function ReverseDialog({
-  entry,
-  onClose,
-}: {
-  entry: LedgerEntry;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const key = useIdempotencyKey();
-  const qc = useQueryClient();
-  const { notify } = useToast();
-
-  useEffect(() => {
-    ref.current?.showModal?.();
-  }, []);
-
-  const m = useMutation({
-    mutationFn: () =>
-      libreriaApi.ledger.reverseEntry({ entryId: entry.id, reasonInput: { reason: reason.trim() }, idempotencyKey: key.get() }),
-    onSuccess: (r) => {
-      if (!r) return;
-      for (const k of [
-        "customer",
-        "customers",
-        "ledger",
-        "suggest",
-        "dashboard",
-      ])
-        qc.invalidateQueries({ queryKey: [k] });
-      notify(`Movimiento anulado. Saldo: ${formatCents(r.balanceAfterCents)}`);
-      onClose();
-    },
-    onMutate: () => setError(null),
-    onError: (e) => { setError(friendly(e)); notify(friendly(e), "error"); },
-  });
-
-  return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-labelledby="rev-title"
-      onCancel={(e) => (e.preventDefault(), onClose())}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (reason.trim() && !m.isPending) m.mutate();
-        }}
-      >
-        <h2 id="rev-title">Anular movimiento #{entry.id}</h2>
-        <p>
-          {TYPE_LABELS[entry.type]} de{" "}
-          <strong className="num">
-            {formatCents(Math.abs(entry.amountCents))}
-          </strong>{" "}
-          del {formatDateTime(entry.createdAt)}. Se creará un contramovimiento;
-          el original no se borra.
-        </p>
-        <div className="field">
-          <label htmlFor="rev-reason">Motivo (obligatorio)</label>
-          <input
-            id="rev-reason"
-            autoFocus
-            value={reason}
-            maxLength={500}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="btn danger"
-            disabled={!reason.trim() || m.isPending}
-          >
-            {m.isPending ? "Anulando…" : "Anular"}
-          </button>
-        </div>
-      </form>
-    </dialog>
-  );
-}
-
 export function LedgerTable({
   entries,
   showCustomer,
-  canReverse = true,
-  canDelete = false,
 }: {
   entries: LedgerEntry[];
   showCustomer?: boolean;
-  canReverse?: boolean;
-  canDelete?: boolean;
 }) {
-  const [target, setTarget] = useState<LedgerEntry | null>(null);
+  const [confirmation, setConfirmation] = useState<{ entry: LedgerEntry; type?: string } | null>(null);
   const qc = useQueryClient();
   const { notify } = useToast();
   const change = useMutation({
     mutationFn: ({ entry, type }: { entry: LedgerEntry; type?: string }) => type
       ? management(`/ledger/${entry.id}/type`, "PATCH", { type })
       : management(`/ledger/${entry.id}`, "DELETE"),
-    onSuccess: () => { qc.invalidateQueries(); notify("Movimiento actualizado. Saldos recalculados."); },
+    onSuccess: (_result, variables) => { qc.invalidateQueries(); notify(variables.type ? "Tipo de movimiento actualizado. Saldo recalculado." : "Movimiento borrado. Saldo recalculado."); },
     onError: (e) => notify(friendly(e), "error"),
   });
   const reversed = new Set(
@@ -176,7 +80,7 @@ export function LedgerTable({
                   <td>
                     {e.type !== "REVERSAL" && !isReversed ? (
                       <select className={`badge type-select ${e.type.toLowerCase()}`} aria-label={`Cambiar tipo del movimiento ${e.id}`} value={e.type} disabled={change.isPending}
-                        onChange={(event) => { if (window.confirm("¿Cambiar el tipo y recalcular el saldo?")) change.mutate({ entry: e, type: event.target.value }); }}>
+                        onChange={(event) => setConfirmation({ entry: e, type: event.target.value })}>
                         {Object.entries(TYPE_LABELS).filter(([type]) => type !== "REVERSAL").map(([type, label]) => <option key={type} value={type}>{label}</option>)}
                       </select>
                     ) : <span className={`badge ${e.type.toLowerCase()}`}>{TYPE_LABELS[e.type]}</span>}
@@ -193,23 +97,13 @@ export function LedgerTable({
                   <td>{e.note ?? ""}</td>
                   <td>{e.actor}</td>
                   <td className="row-actions">
-                    {e.type !== "REVERSAL" && !isReversed && <>
-                      {canDelete && <button className="link-btn danger-text" aria-label={`Borrar movimiento ${e.id}`} title="Borrar movimiento" disabled={change.isPending}
-                        onClick={() => { if (window.confirm("¿Borrar este movimiento definitivamente y recalcular el saldo?")) change.mutate({ entry: e }); }}><Icon name="trash" /></button>}
-                    </>}
-
                     <Link to={`/ticket/${e.id}`} className="link-btn" viewTransition>
                       Ticket
                     </Link>
-                    {canReverse && e.type !== "REVERSAL" && !isReversed && (
-                      <button
-                        type="button"
-                        className="link-btn danger-text"
-                        onClick={() => setTarget(e)}
-                      >
-                        Anular
-                      </button>
-                    )}
+                    <button type="button" className="link-btn danger-text" aria-label={`Borrar movimiento ${e.id}`}
+                      title={e.type === "REVERSAL" || isReversed ? "Movimiento vinculado a una anulación" : "Borrar movimiento"}
+                      disabled={change.isPending || e.type === "REVERSAL" || isReversed}
+                      onClick={() => setConfirmation({ entry: e })}><Icon name="trash" /></button>
                   </td>
                 </tr>
               );
@@ -217,9 +111,20 @@ export function LedgerTable({
           </tbody>
         </table>
       </div>
-      {target && (
-        <ReverseDialog entry={target} onClose={() => setTarget(null)} />
-      )}
+      {confirmation && <ConfirmDialog
+        title={confirmation.type ? "Cambiar tipo de movimiento" : "¿Borrar este movimiento?"}
+        description={confirmation.type ? "Revisa el cambio. El saldo del cliente se recalculará al guardarlo." : "Se eliminará este movimiento y se recalculará el saldo del cliente."}
+        details={[
+          { label: "Movimiento", value: `#${confirmation.entry.id} · ${formatDateTime(confirmation.entry.createdAt)}` },
+          { label: "Importe", value: formatCents(Math.abs(confirmation.entry.amountCents)) },
+          { label: "Tipo actual", value: <span className={`badge ${confirmation.entry.type.toLowerCase()}`}>{TYPE_LABELS[confirmation.entry.type]}</span> },
+          ...(confirmation.type ? [{ label: "Nuevo tipo", value: <span className={`badge ${confirmation.type.toLowerCase()}`}>{TYPE_LABELS[confirmation.type]}</span> }] : []),
+        ]}
+        danger={!confirmation.type} warning={confirmation.type ? undefined : "Esta acción no se puede deshacer."}
+        confirmLabel={confirmation.type ? "Guardar cambio" : "Borrar movimiento"}
+        pendingLabel={confirmation.type ? "Guardando…" : "Borrando…"}
+        onConfirm={() => change.mutateAsync(confirmation)} onClose={() => setConfirmation(null)} />}
+
     </>
   );
 }

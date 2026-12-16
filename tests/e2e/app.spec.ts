@@ -48,7 +48,7 @@ test("recuerda el operario y permite cambiarlo en un puesto compartido", async (
   await expect(page.getByText(`Operaria ${testInfo.project.name}`, { exact: true })).toBeVisible();
 });
 
-test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
+test("primer arranque, caja, ingreso, gasto, borrado y ticket", async ({
   page,
 }, testInfo) => {
   const errors = trackErrors(page);
@@ -87,24 +87,19 @@ test("primer arranque, caja, recarga, consumo, anulación y ticket", async ({
   await expect(page.getByTestId("balance")).toContainText("-82,50");
   await expect(page.getByTestId("balance")).toHaveClass(/neg/);
   await page.goto(detailUrl);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("row").filter({ hasText: "-100,00" }).getByRole("button", { name: /Borrar movimiento/ }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este movimiento?" }).getByRole("button", { name: "Borrar movimiento", exact: true }).click();
   await expect(page.getByTestId("balance")).toContainText("17,50");
 
-  // Anular el consumo conservando el operario en el registro.
+  // Borrar el gasto desde la papelera, en lugar de anularlo.
   await page.goto(detailUrl);
   await expect(page.getByTestId("balance")).toContainText("17,50");
   const spendRow = page.getByRole("row").filter({ has: page.locator('select:has(option[value="SPEND"]:checked)') });
-  await spendRow.getByRole("button", { name: "Anular" }).click();
-  await page.getByLabel("Motivo (obligatorio)").fill("cobrado por error");
-  await page
-    .getByRole("button", { name: /^Anular/ })
-    .last()
-    .click();
+  await expect(page.getByRole("button", { name: "Anular", exact: true })).toHaveCount(0);
+  await spendRow.getByRole("button", { name: /Borrar movimiento/ }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este movimiento?" }).getByRole("button", { name: "Borrar movimiento", exact: true }).click();
   await expect(page.getByTestId("balance")).toContainText("20,00");
-  await expect(
-    page.getByRole("row").filter({ hasText: "Anulado" }),
-  ).toHaveCount(1);
+  await expect(spendRow).toHaveCount(0);
 
   // Ticket imprimible
   await page.getByRole("link", { name: "Ticket" }).first().click();
@@ -125,15 +120,15 @@ test("edita el tipo en su columna y permite borrar el cliente por separado", asy
   const type = page.getByLabel(/Cambiar tipo del movimiento/);
   await expect(type).toHaveValue("TOPUP");
   await expect(type.locator("xpath=ancestor::td/preceding-sibling::td")).toHaveCount(1);
-  page.once("dialog", (dialog) => dialog.accept());
   await type.selectOption("SPEND");
+  await page.getByRole("dialog", { name: "Cambiar tipo de movimiento" }).getByRole("button", { name: "Guardar cambio", exact: true }).click();
   await expect(page.getByTestId("balance")).toContainText("-10,00");
   await expect(type).toHaveValue("SPEND");
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este cliente?" }).getByRole("button", { name: "Cancelar", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Borrar cliente", exact: true }).click();
+  await page.getByRole("dialog", { name: "¿Borrar este cliente?" }).getByRole("button", { name: "Borrar cliente", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clientes");
   await expect(page.getByRole("status")).toContainText("Cliente y movimientos eliminados");
   expect(errors).toEqual([]);

@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CustomerPicker } from "../../components/CustomerPicker";
 import type { Suggestion } from "../../api/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
 
 export function CustomerDetailPage() {
   const navigate = useNavigate();
+  const [confirmation, setConfirmation] = useState<"delete" | "merge" | null>(null);
   const [destination, setDestination] = useState<Suggestion | null>(null);
   const id = Number(useParams().id);
   const { data: c, isLoading, error } = useCustomer(id);
@@ -129,9 +131,7 @@ export function CustomerDetailPage() {
               {editing ? "Cerrar edición" : "Editar"}
             </button>
             <button type="button" className="btn danger" disabled={remove.isPending || merge.isPending || !ledger}
-              onClick={() => {
-                if (window.confirm(`¿Borrar definitivamente a ${c.name}, sus ${ledger?.total} movimientos y su saldo de ${formatCents(c.balanceCents)}? Esta acción no se puede deshacer.`)) remove.mutate();
-              }}>Borrar cliente</button>
+              onClick={() => setConfirmation("delete")}>Borrar cliente</button>
             <button
               type="button"
               className="btn secondary"
@@ -163,13 +163,24 @@ export function CustomerDetailPage() {
         <CustomerPicker onPick={setDestination} />
         {destination && <p>Origen: {c.name}. Destino: {destination.name}. Movimientos: {ledger?.total ?? "…"}. Saldo resultante: {formatCents(c.balanceCents + destination.balanceCents)}.</p>}
         <button className="btn danger" disabled={!destination || destination.id === id || merge.isPending || !ledger}
-          onClick={() => { if (window.confirm(`¿Trasladar ${ledger?.total} movimientos de ${c.name} a ${destination?.name} y borrar ${c.name}?`)) merge.mutate(); }}>Fusionar y eliminar origen</button>
+          onClick={() => setConfirmation("merge")}>Fusionar y eliminar origen</button>
       </section>
       <section aria-labelledby="hist-h">
         <h2 id="hist-h">Historial</h2>
-        <LedgerTable entries={ledger?.items ?? []} canDelete />
+        <LedgerTable entries={ledger?.items ?? []} />
         <Pager page={page} pages={pages} onPage={setPage} label="Paginación del historial" />
       </section>
+      {confirmation === "delete" && <ConfirmDialog title="¿Borrar este cliente?"
+        description="Se eliminarán el cliente y todos sus movimientos. Revisa los datos antes de continuar."
+        details={[{ label: "Cliente", value: c.name }, { label: "Movimientos", value: ledger?.total ?? 0 }, { label: "Saldo actual", value: formatCents(c.balanceCents) }]}
+        danger warning="Esta acción no se puede deshacer. Si necesitas conservar los movimientos, fusiona el cliente con otro."
+        confirmLabel="Borrar cliente" pendingLabel="Borrando…" onConfirm={() => remove.mutateAsync()} onClose={() => setConfirmation(null)} />}
+      {confirmation === "merge" && destination && <ConfirmDialog title="Fusionar clientes"
+        description="Los movimientos se trasladarán al destino. Sus datos de contacto se conservarán."
+        details={[{ label: "Cliente de origen", value: c.name }, { label: "Cliente de destino", value: destination.name },
+          { label: "Movimientos a trasladar", value: ledger?.total ?? 0 }, { label: "Saldo resultante", value: formatCents(c.balanceCents + destination.balanceCents) }]}
+        warning="Al finalizar, se eliminará el cliente de origen. Comprueba que el destino es correcto."
+        confirmLabel="Fusionar clientes" pendingLabel="Fusionando…" onConfirm={() => merge.mutateAsync()} onClose={() => setConfirmation(null)} />}
     </div>
   );
 }
