@@ -1,6 +1,9 @@
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { CustomerPicker } from "../../components/CustomerPicker";
+import type { Suggestion } from "../../api/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { libreriaApi, friendly } from "../../api/client";
 import { useCustomer, useLedger } from "../../api/hooks";
 import { LedgerTable } from "../../components/LedgerTable";
@@ -11,9 +14,12 @@ import { Skeleton } from "../../components/States";
 import { Pager } from "../../components/Pager";
 import { CustomerForm } from "./CustomerForm";
 
-const OPS: Op[] = ["topups", "spends", "refunds", "adjustments"];
+const OPS: Op[] = ["topups", "spends"];
 
 export function CustomerDetailPage() {
+  const navigate = useNavigate();
+  const [confirmation, setConfirmation] = useState<"delete" | "merge" | null>(null);
+  const [destination, setDestination] = useState<Suggestion | null>(null);
   const id = Number(useParams().id);
   const { data: c, isLoading, error } = useCustomer(id);
   const [op, setOp] = useState<Op>("topups");
@@ -23,6 +29,22 @@ export function CustomerDetailPage() {
   const qc = useQueryClient();
   const { notify } = useToast();
 
+  const merge = useMutation({
+    mutationFn: () => libreriaApi.movementManagement.mergeCustomers({ source: id, target: destination!.id }),
+    onSuccess: () => { qc.invalidateQueries(); notify("Movimientos trasladados y cliente antiguo eliminado."); navigate(`/clientes/${destination!.id}`); setDestination(null); },
+    onError: (e) => notify(friendly(e), "error"),
+  });
+  const remove = useMutation({
+    mutationFn: () => libreriaApi.movementManagement.deleteCustomerPermanently({ id }),
+    onSuccess: async () => {
+      await qc.cancelQueries({ queryKey: ["customer", id] });
+      qc.removeQueries({ queryKey: ["customer", id] });
+      navigate("/clientes");
+      qc.invalidateQueries({ predicate: (query) => !(query.queryKey[0] === "customer" && query.queryKey[1] === id) });
+      notify("Cliente y movimientos eliminados.");
+    },
+    onError: (e) => notify(friendly(e), "error"),
+  });
   const toggle = useMutation({
     mutationFn: (active: boolean) =>
       active ? libreriaApi.customers.reactivateCustomer({ id }) : libreriaApi.customers.deactivateCustomer({ id }),
@@ -62,7 +84,7 @@ export function CustomerDetailPage() {
         </div>
         <div className="balance-box">
           <p className="muted">Saldo</p>
-          <p className="balance" data-testid="balance">
+          <p className={`balance ${c.balanceCents < 0 ? "neg" : ""}`} data-testid="balance">
             {formatCents(c.balanceCents)}
           </p>
         </div>
@@ -108,6 +130,8 @@ export function CustomerDetailPage() {
             >
               {editing ? "Cerrar edición" : "Editar"}
             </button>
+            <button type="button" className="btn danger" disabled={remove.isPending || merge.isPending || !ledger}
+              onClick={() => setConfirmation("delete")}>Borrar cliente</button>
             <button
               type="button"
               className="btn secondary"
@@ -133,11 +157,30 @@ export function CustomerDetailPage() {
         )}
       </section>
 
+      <section className="panel stack" aria-labelledby="merge-h">
+        <h2 id="merge-h">Fusionar con otro cliente</h2>
+        <p>Este cliente se eliminará al trasladar todos sus movimientos al cliente elegido. Se conservarán los datos del destino.</p>
+        <CustomerPicker onPick={setDestination} />
+        {destination && <p>Origen: {c.name}. Destino: {destination.name}. Movimientos: {ledger?.total ?? "…"}. Saldo resultante: {formatCents(c.balanceCents + destination.balanceCents)}.</p>}
+        <button className="btn danger" disabled={!destination || destination.id === id || merge.isPending || !ledger}
+          onClick={() => setConfirmation("merge")}>Fusionar y eliminar origen</button>
+      </section>
       <section aria-labelledby="hist-h">
         <h2 id="hist-h">Historial</h2>
         <LedgerTable entries={ledger?.items ?? []} />
         <Pager page={page} pages={pages} onPage={setPage} label="Paginación del historial" />
       </section>
+      {confirmation === "delete" && <ConfirmDialog title="¿Borrar este cliente?"
+        description="Se eliminarán el cliente y todos sus movimientos. Revisa los datos antes de continuar."
+        details={[{ label: "Cliente", value: c.name }, { label: "Movimientos", value: ledger?.total ?? 0 }, { label: "Saldo actual", value: formatCents(c.balanceCents) }]}
+        danger warning="Esta acción no se puede deshacer. Si necesitas conservar los movimientos, fusiona el cliente con otro."
+        confirmLabel="Borrar cliente" pendingLabel="Borrando…" onConfirm={() => remove.mutateAsync()} onClose={() => setConfirmation(null)} />}
+      {confirmation === "merge" && destination && <ConfirmDialog title="Fusionar clientes"
+        description="Los movimientos se trasladarán al destino. Sus datos de contacto se conservarán."
+        details={[{ label: "Cliente de origen", value: c.name }, { label: "Cliente de destino", value: destination.name },
+          { label: "Movimientos a trasladar", value: ledger?.total ?? 0 }, { label: "Saldo resultante", value: formatCents(c.balanceCents + destination.balanceCents) }]}
+        warning="Al finalizar, se eliminará el cliente de origen. Comprueba que el destino es correcto."
+        confirmLabel="Fusionar clientes" pendingLabel="Fusionando…" onConfirm={() => merge.mutateAsync()} onClose={() => setConfirmation(null)} />}
     </div>
   );
 }

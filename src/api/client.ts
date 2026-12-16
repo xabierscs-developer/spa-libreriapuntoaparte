@@ -1,6 +1,6 @@
 import {
   AuditApi, BackupsApi, Configuration, CustomersApi, DashboardApi, ExportsApi,
-  FetchError, HealthApi, ImportsApi, LedgerApi, OperatorsApi, ReceiptsApi, SettingsApi,
+  FetchError, HealthApi, ImportsApi, LedgerApi, MovementManagementApi, OperatorsApi, ReceiptsApi, SettingsApi,
   type ApiResponse,
 } from "../generated/app-hub";
 
@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   ALREADY_REVERSED: "Este movimiento ya está anulado.",
   ALREADY_A_REVERSAL:
     "Una anulación no se puede anular. Haz un movimiento nuevo.",
-  STALE_VERSION: "Otra persona modificó este cliente. Recarga los datos.",
+  STALE_VERSION: "Otra persona modificó este cliente. Actualiza los datos.",
   FILE_ALREADY_IMPORTED: "Este fichero ya se importó.",
   CUSTOMER_HAS_BALANCE:
     "El cliente tiene saldo: devuélvelo o ajústalo antes de darlo de baja.",
@@ -65,6 +65,7 @@ const configuration = new Configuration({
 export const libreriaApi = {
   customers: new CustomersApi(configuration),
   ledger: new LedgerApi(configuration),
+  movementManagement: new MovementManagementApi(configuration),
   operators: new OperatorsApi(configuration),
   settings: new SettingsApi(configuration),
   health: new HealthApi(configuration),

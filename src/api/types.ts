@@ -1,5 +1,5 @@
 export type {
-  Customer, LedgerEntry, LedgerPage, EntryType, Me, Reconciliation, Health,
+  Customer, LedgerEntry, LedgerPage, EntryType, MovementTypeInput, Me, Reconciliation, Health,
   Suggestion, DashboardSummary, AuditRow, Receipt, ImportRowView, ImportJob,
 } from "../generated/app-hub";
 import type { CustomerPage, SettingsApi } from "../generated/app-hub";

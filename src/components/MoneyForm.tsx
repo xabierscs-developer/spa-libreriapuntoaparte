@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { libreriaApi, friendly } from "../api/client";
-import type { Customer, LedgerEntry } from "../api/types";
+import type { LedgerEntry } from "../api/types";
 import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
 import { formatCents } from "../lib/money";
 import { MoneyInput } from "./MoneyInput";
@@ -19,11 +19,11 @@ export const OP_INFO: Record<
   }
 > = {
   topups: {
-    title: "Recarga",
-    verb: "Recargar",
+    title: "Ingreso",
+    verb: "Ingresar",
     noteRequired: false,
   },
-  spends: { title: "Consumo", verb: "Cobrar", noteRequired: false },
+  spends: { title: "Gasto", verb: "Cobrar", noteRequired: false },
   refunds: {
     title: "Devolución de saldo",
     verb: "Devolver",
@@ -55,29 +55,24 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
   const info = OP_INFO[op];
   const [cents, setCents] = useState<number | null>(null);
   const [note, setNote] = useState("");
+  const [date, setDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }));
   const key = useIdempotencyKey();
   const qc = useQueryClient();
   const { notify } = useToast();
 
   const send = () => {
     if (cents === null) throw new Error("Indica un importe");
-    const parameters = { id: customerId, idempotencyKey: key.get() };
-    const input = { amountCents: cents, note: note.trim() };
-    switch (op) {
-      case "topups": return libreriaApi.ledger.createTopups({ ...parameters, moneyInput: { ...input, note: input.note || undefined } });
-      case "spends": return libreriaApi.ledger.createSpends({ ...parameters, moneyInput: { ...input, note: input.note || undefined } });
-      case "refunds": return libreriaApi.ledger.createRefunds({ ...parameters, refundInput: input });
-      case "adjustments": return libreriaApi.ledger.createAdjustments({ ...parameters, adjustInput: input });
-    }
+    return libreriaApi.movementManagement.createDatedMovement({
+      id: customerId, idempotencyKey: key.get(), datedMovementInput: {
+        type: ({ topups: "TOPUP", spends: "SPEND", refunds: "REFUND", adjustments: "ADJUST" } as const)[op],
+        amountCents: cents, note: note.trim(), date,
+      },
+    });
   };
 
   const m = useMutation({
     mutationFn: send,
     onSuccess: async (entry) => {
-      await qc.cancelQueries({ queryKey: ["customer", customerId] });
-      qc.setQueryData<Customer>(["customer", customerId], (customer) => customer
-        ? { ...customer, balanceCents: entry.balanceAfterCents }
-        : customer);
       key.rotate();
       setCents(null);
       setNote("");
@@ -90,7 +85,7 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
       ])
         qc.invalidateQueries({ queryKey: [k] });
       notify(
-        `${info.title} registrada. Saldo: ${formatCents(entry.balanceAfterCents)}`,
+        `${info.title} ${op === "refunds" ? "registrada" : "registrado"}. Saldo actualizado.`,
       );
       onDone?.(entry);
     },
@@ -98,7 +93,7 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
   });
 
   const valid =
-    cents !== null &&
+    !!date && cents !== null &&
     (info.signed ? cents !== 0 : cents > 0) &&
     (!info.noteRequired || note.trim().length > 0);
 
@@ -110,6 +105,7 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
         if (valid && !m.isPending) m.mutate();
       }}
     >
+      <div className="field"><label htmlFor={`date-${op}`}>Fecha</label><input id={`date-${op}`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></div>
       <MoneyInput
         label={info.signed ? "Importe (negativo resta)" : "Importe"}
         valueCents={cents}

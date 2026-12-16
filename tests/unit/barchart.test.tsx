@@ -22,7 +22,7 @@ describe("BarChart", () => {
 
   it("expone cada día como elemento enfocable con importes en texto y una tabla equivalente", () => {
     render(<BarChart data={data} />);
-    const day = screen.getByRole("listitem", { name: /01\/12: recargas 20,00\s€, consumos 2,50\s€/ });
+    const day = screen.getByRole("listitem", { name: /01\/12: ingresos 20,00\s€, gastos 2,50\s€/ });
     expect(day).toHaveAttribute("tabindex", "0");
     const table = screen.getByRole("table", { hidden: true });
     expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(3);

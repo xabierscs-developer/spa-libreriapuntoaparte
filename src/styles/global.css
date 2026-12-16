@@ -382,9 +382,17 @@
     display: inline-block; margin-inline-start: 0.375rem; padding: 0.0625rem 0.5rem; border-radius: 999px;
     font-size: 0.75rem; font-weight: 500; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
     &:first-child { margin-inline-start: 0; }
-    &.topup { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-    &.spend { background: var(--warn-soft); color: var(--warn-ink); border-color: transparent; }
+    &.topup { background: light-dark(#e9f7ee, #173b29); color: light-dark(#166534, #86efac); border-color: transparent; }
+    &.spend { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
     &.reversal { background: var(--surface-2); color: var(--ink); border-style: dashed; border-color: var(--line-strong); }
+  }
+  select.badge.type-select {
+    inline-size: auto; min-block-size: 0; max-inline-size: 100%;
+    padding: 0.125rem 1.5rem 0.125rem 0.5rem; line-height: 1.5; cursor: pointer;
+    &:hover:not(:disabled) { border-color: currentColor; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    option { background: var(--surface); color: var(--ink); }
+    @media (pointer: coarse) { min-block-size: var(--target); }
   }
   .totals { font-size: 0.9375rem; }
   pre.json { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; }
@@ -465,7 +473,7 @@
 
   /* Avisos (toasts) */
   .toasts {
-    position: fixed; inset-block-end: 1rem; inset-inline: 1rem; z-index: 200; display: grid; justify-items: center; gap: 0.5rem; pointer-events: none;
+    position: fixed; inset-block-end: 1rem; inset-inline: 1rem; z-index: 200; display: grid; justify-items: end; gap: 0.5rem; pointer-events: none;
     @media (width >= 43.75rem) { inset-inline-start: calc(var(--sidebar) + 1rem); }
   }
   .toast {
@@ -496,6 +504,30 @@
       &:not([open])::backdrop { opacity: 0; }
     }
   }
+
+  .confirm-dialog {
+    inline-size: min(30rem, calc(100vw - 2rem)); padding: 1.75rem; border-radius: 1.25rem;
+    box-shadow: 0 1.5rem 5rem #0005;
+    &::backdrop { background: #101c20a6; backdrop-filter: blur(4px); }
+    h2 { font-size: 1.5rem; letter-spacing: -0.035em; margin-block: 1.125rem 0.5rem; }
+    .confirm-heading { display: flex; align-items: center; justify-content: space-between; }
+    .confirm-icon { display: grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: 1rem; color: var(--accent); background: var(--accent-soft); .icon { inline-size: 1.5rem; block-size: 1.5rem; } }
+    &.is-danger .confirm-icon { color: var(--danger); background: var(--danger-soft); }
+    .confirm-close { display: grid; place-items: center; background: transparent; color: var(--ink-2); border: 0; border-radius: 50%; min-inline-size: var(--target); min-block-size: var(--target); &:hover { background: var(--surface-2); } }
+    .confirm-description { color: var(--ink-2); font-size: 0.9375rem; line-height: 1.6; }
+    .confirm-details { margin-block: 1.25rem; padding: 0.25rem 1rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 0.875rem;
+      > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 0.75rem; + div { border-block-start: 1px solid var(--line); } }
+      dt { color: var(--ink-2); font-size: 0.8125rem; }
+      dd { font-size: 0.875rem; font-weight: 500; text-align: end; overflow-wrap: anywhere; min-inline-size: 0; }
+    }
+    .confirm-warning { display: flex; align-items: flex-start; gap: 0.625rem; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.6; .icon { flex: 0 0 1rem; margin-block-start: 0.15rem; } }
+    &.is-danger .confirm-warning { color: var(--danger); }
+    .field-error { margin-block-start: 1rem; }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 0.625rem; padding-block-start: 1.5rem; margin-block-start: 1.25rem; border-block-start: 1px solid var(--line); }
+    .confirm-spinner { inline-size: 1rem; block-size: 1rem; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; @media (prefers-reduced-motion: no-preference) { animation: confirm-spin 0.8s linear infinite; } }
+    @media (width < 30rem) { padding: 1.25rem; .confirm-actions { flex-direction: column-reverse; .btn { inline-size: 100%; } } }
+  }
+  @keyframes confirm-spin { to { rotate: 360deg; } }
 
   /* Popover de atajos, anclado al botón con respaldo fijo */
   .shortcuts-btn { anchor-name: --shortcuts; display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: var(--target); padding: 0.5rem 0.875rem; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--radius-s); font-weight: 500; &:hover { background: var(--surface-2); } }

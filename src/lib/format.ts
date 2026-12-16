@@ -29,8 +29,8 @@ export function todayIso(offsetDays = 0): string {
 }
 
 export const TYPE_LABELS: Record<string, string> = {
-  TOPUP: "Recarga",
-  SPEND: "Consumo",
+  TOPUP: "Ingreso",
+  SPEND: "Gasto",
   REFUND: "Devolución",
   ADJUST: "Ajuste",
   REVERSAL: "Anulación",
