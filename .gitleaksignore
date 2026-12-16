@@ -1,0 +1,5 @@
+# Reviewed false positives: literal passwords in mocked auth unit tests only.
+# Historical commit; no real service or credential store is used by these tests.
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:26
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:42
+48267377b2edd51dad10a3d34be6b351f8be81e0:tests/unit/auth.test.tsx:generic-api-key:51
