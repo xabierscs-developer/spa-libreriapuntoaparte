@@ -63,7 +63,7 @@ describe("MoneyForm: protecciones de mostrador", () => {
     expect(h.get("Idempotency-Key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(h.get("X-Requested-With")).toBe("papeleria-ui");
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({
-      amountCents: 250, type: "SPEND", note: "", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      amountCents: 250, type: "SPEND", note: "",
     });
   });
 
@@ -137,7 +137,7 @@ describe("Devoluciones", () => {
     await user.click(screen.getByRole("button", { name: /Devolver/ }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({
-      amountCents: 500, note: "cliente se va", type: "REFUND", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      amountCents: 500, note: "cliente se va", type: "REFUND",
     });
   });
 });

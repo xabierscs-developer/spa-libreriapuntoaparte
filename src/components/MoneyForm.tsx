@@ -3,6 +3,7 @@ import { useState } from "react";
 import { libreriaApi, friendly } from "../api/client";
 import type { LedgerEntry } from "../api/types";
 import { useIdempotencyKey } from "../hooks/useIdempotencyKey";
+import { todayIso } from "../lib/format";
 import { formatCents } from "../lib/money";
 import { MoneyInput } from "./MoneyInput";
 import { useToast } from "./Toast";
@@ -55,7 +56,7 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
   const info = OP_INFO[op];
   const [cents, setCents] = useState<number | null>(null);
   const [note, setNote] = useState("");
-  const [date, setDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }));
+  const [date, setDate] = useState(todayIso);
   const key = useIdempotencyKey();
   const qc = useQueryClient();
   const { notify } = useToast();
@@ -65,7 +66,7 @@ export function MoneyForm({ customerId, op, quick, onDone }: Props) {
     return libreriaApi.movementManagement.createDatedMovement({
       id: customerId, idempotencyKey: key.get(), datedMovementInput: {
         type: ({ topups: "TOPUP", spends: "SPEND", refunds: "REFUND", adjustments: "ADJUST" } as const)[op],
-        amountCents: cents, note: note.trim(), date,
+        amountCents: cents, note: note.trim(), date: date === todayIso() ? undefined : date,
       },
     });
   };
