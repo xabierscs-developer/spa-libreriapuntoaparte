@@ -30,7 +30,9 @@ FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
 ENV API_UPSTREAM=http://app:8080 \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp
 USER root
-RUN apk upgrade --no-cache
+# Alpine corrige CVE-2026-38754 en la revisión r33 de los tres paquetes de BusyBox.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache 'busybox>=1.37.0-r33' 'busybox-binsh>=1.37.0-r33' 'ssl_client>=1.37.0-r33'
 # La plantilla se procesa en /tmp para que funcione con el sistema de ficheros en solo lectura.
 RUN rm -f /etc/nginx/conf.d/default.conf && ln -s /tmp/default.conf /etc/nginx/conf.d/default.conf
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
