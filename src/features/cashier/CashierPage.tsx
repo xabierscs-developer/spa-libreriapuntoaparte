@@ -44,68 +44,70 @@ export function CashierPage() {
 
       {customer && (
         <>
-          <section className="panel balance-panel" aria-live="polite">
-            <div>
-              <p className="muted">
-                {customer.code} ·{" "}
-                <Link to={`/clientes/${customer.id}`}>{customer.name}</Link>
-              </p>
-              <p className={`balance ${customer.balanceCents < 0 ? "neg" : ""}`} data-testid="balance">
-                {formatCents(customer.balanceCents)}
-              </p>
-              <p className="muted">Saldo disponible</p>
-            </div>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={() => setPicked(null)}
-            >
-              Cambiar cliente
-            </button>
-          </section>
-
-          {!customer.active ? (
-            <div className="banner warn" role="note">
-              <Icon name="info" />
-              Este cliente está de baja: no se puede operar con él.
-            </div>
-          ) : (
-            <section className="panel">
-              <div
-                className="segmented"
-                role="radiogroup"
-                aria-label="Tipo de operación"
-              >
-                {(["spends", "topups"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m}
-                    className={mode === m ? "on" : ""}
-                    onClick={() => setMode(m)}
-                  >
-                    {m === "spends" ? "Gasto" : "Ingreso"}
-                  </button>
-                ))}
-              </div>
-              <MoneyForm
-                key={`${customer.id}-${mode}`}
-                customerId={customer.id}
-                op={mode}
-                quick
-                onDone={setLast}
-              />
-              {last && (
-                <p className="success-line" role="status">
-                  Operación registrada.{" "}
-                  <Link to={`/ticket/${last.id}`}>Ver / imprimir ticket</Link>
+          <div className="cash-operation">
+            <section className="panel balance-panel accent-card" aria-live="polite">
+              <div>
+                <p className="muted">
+                  {customer.code} ·{" "}
+                  <Link to={`/clientes/${customer.id}`}>{customer.name}</Link>
                 </p>
-              )}
+                <p className={`balance ${customer.balanceCents < 0 ? "neg" : ""}`} data-testid="balance">
+                  {formatCents(customer.balanceCents)}
+                </p>
+                <p className="muted">Saldo disponible</p>
+              </div>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={() => setPicked(null)}
+              >
+                Cambiar cliente
+              </button>
             </section>
-          )}
 
-          <section aria-labelledby="recent-h">
+            {!customer.active ? (
+              <div className="banner warn" role="note">
+                <Icon name="info" />
+                Este cliente está de baja: no se puede operar con él.
+              </div>
+            ) : (
+              <section className="panel">
+                <div
+                  className="segmented"
+                  role="radiogroup"
+                  aria-label="Tipo de operación"
+                >
+                  {(["spends", "topups"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === m}
+                      className={mode === m ? "on" : ""}
+                      onClick={() => setMode(m)}
+                    >
+                      {m === "spends" ? "Gasto" : "Ingreso"}
+                    </button>
+                  ))}
+                </div>
+                <MoneyForm
+                  key={`${customer.id}-${mode}`}
+                  customerId={customer.id}
+                  op={mode}
+                  quick
+                  onDone={setLast}
+                />
+                {last && (
+                  <p className="success-line" role="status">
+                    Operación registrada.{" "}
+                    <Link to={`/ticket/${last.id}`}>Ver / imprimir ticket</Link>
+                  </p>
+                )}
+              </section>
+            )}
+          </div>
+
+          <section className="stack" aria-labelledby="recent-h">
             <h2 id="recent-h">Últimos movimientos</h2>
             <LedgerTable entries={recent?.items ?? []} />
           </section>

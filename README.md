@@ -50,4 +50,4 @@ Imagen multietapa: `api` (Node + JRE, solo genera el cliente; Java no llega a la
 
 ## Diseño
 
-Ver `DESIGN.md` (tokens, tema claro/oscuro, decisiones y guías aplicadas) y `VERIFICACION.md` (qué se ha ejecutado de verdad).
+Ver `DESIGN.md` para el sistema visual de la SPA y `VERIFICACION.md` para el historial de comprobaciones.

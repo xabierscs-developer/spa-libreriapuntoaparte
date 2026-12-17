@@ -274,11 +274,16 @@ test("teclado: Ctrl+K, saltar al contenido y menú móvil con Escape", async ({
     await expect(
       page.getByRole("navigation", { name: "Principal" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cerrar navegación" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(open).toBeFocused();
     await expect(
       page.getByRole("navigation", { name: "Principal" }),
     ).not.toBeVisible();
+    await open.click();
+    await page.getByRole("link", { name: "Movimientos" }).click();
+    await expect(page).toHaveURL(/#\/movimientos$/);
+    await expect(page.locator("#main")).toBeFocused();
   } else {
     await expect(
       page.getByRole("navigation", { name: "Principal" }),

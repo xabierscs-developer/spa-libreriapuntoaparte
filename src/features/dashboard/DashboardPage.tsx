@@ -69,7 +69,7 @@ export function DashboardPage() {
       {data && (
         <>
           <dl className="stats">
-            <div><dt>Saldo disponible actual</dt><dd className="num">{formatCents(data.availableBalanceCents)}</dd></div>
+            <div className="accent-card"><dt>Saldo disponible actual</dt><dd className="num">{formatCents(data.availableBalanceCents)}</dd></div>
             <div><dt>Deudas pendientes</dt><dd className="num neg">{formatCents(data.pendingDebtCents)}</dd></div>
             <div>
               <dt>Devoluciones</dt>
