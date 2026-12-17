@@ -55,3 +55,8 @@ export function safeStorage() {
     },
   };
 }
+
+/** Día del movimiento en Madrid, independiente de la zona del navegador. */
+export function madridDay(iso: string): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(iso));
+}
