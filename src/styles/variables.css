@@ -1,0 +1,81 @@
+/* Tokens Steep usados por la SPA y sus roles de interfaz. */
+:root {
+  --color-ink-black: #17191c;
+  --color-paper-white: #fff;
+  --color-mist-gray: #f2f2f3;
+  --color-fog-white: #fafafb;
+  --color-slate-gray: #777b86;
+  --color-blush-peach: #fbe1d1;
+  --color-sienna-brown: #5d2a1a;
+
+  --surface-canvas: var(--color-paper-white);
+  --surface-accent-blush: var(--color-blush-peach);
+  --font-display: "Source Serif 4", Georgia, ui-serif, serif;
+  --font: "Inter Variable", system-ui, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+  --text-caption: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-heading: 2.75rem;
+  --text-heading-lg: 4rem;
+
+  --spacing-4: 0.25rem;
+  --spacing-8: 0.5rem;
+  --spacing-12: 0.75rem;
+  --spacing-16: 1rem;
+  --spacing-20: 1.25rem;
+  --spacing-24: 1.5rem;
+  --spacing-32: 2rem;
+  --spacing-40: 2.5rem;
+  --spacing-64: 4rem;
+  --spacing-80: 5rem;
+  --page-max-width: 75rem;
+  --card-padding: var(--spacing-20);
+  --gutter: clamp(var(--spacing-16), 4vw, var(--spacing-40));
+  --radius-inputs: 1rem;
+  --radius-buttons: 9999px;
+  --radius-cards: 1.5rem;
+  --radius-s: 0.75rem;
+  --radius: 1rem;
+  --radius-l: 1.25rem;
+  --shadow-popover: 0 0 0 1px rgb(0 0 0 / 5%), 0 4px 24px rgb(0 0 0 / 8%);
+  --shadow-overlay: 0 0 0 1px rgb(0 0 0 / 5%), 0 8px 40px rgb(0 0 0 / 10%);
+
+  --bg: var(--surface-canvas);
+  --surface: var(--color-paper-white);
+  --surface-2: var(--color-mist-gray);
+  --ink: var(--color-ink-black);
+  /* El gris de referencia se oscurece para texto sobre papel y niebla. */
+  --ink-2: color-mix(in srgb, var(--color-slate-gray) 78%, var(--ink));
+  --line: #e4e4e6;
+  --line-strong: var(--color-slate-gray);
+  --accent: var(--ink);
+  --accent-ink: var(--surface);
+  --accent-soft: var(--surface-2);
+  --danger: #63281e;
+  --danger-soft: var(--color-fog-white);
+  --warn-ink: var(--ink);
+  --warn-soft: var(--surface-2);
+  --pos: var(--ink);
+  --neg: var(--danger);
+  --spend: var(--color-sienna-brown);
+  --scrim: rgb(23 25 28 / 45%);
+  --target: 2.75rem;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  font-family: var(--font);
+  font-synthesis: none;
+  color-scheme: light;
+  accent-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
+
+  @media (prefers-contrast: more) {
+    --line: var(--line-strong);
+    --ink-2: var(--ink);
+  }
+  @media (forced-colors: active) {
+    --accent: Highlight;
+    --danger: CanvasText;
+    --line: CanvasText;
+    --line-strong: CanvasText;
+  }
+}

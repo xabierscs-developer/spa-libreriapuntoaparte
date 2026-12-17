@@ -48,6 +48,7 @@ export function Layout() {
   const nav = useNavigate();
   const search = useRef<HTMLInputElement>(null);
   const openBtn = useRef<HTMLButtonElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
   const help = useRef<HTMLDivElement>(null);
@@ -56,7 +57,17 @@ export function Layout() {
   // `inert` aún no es un atributo booleano tipado en React 18: se fija por propiedad del DOM
   useEffect(() => {
     if (workspace.current) workspace.current.inert = menu;
+    if (menu) closeBtn.current?.focus();
   }, [menu]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 700px)");
+    function onResize(event: MediaQueryListEvent) {
+      if (event.matches) setMenu(false);
+    }
+    desktop.addEventListener("change", onResize);
+    return () => desktop.removeEventListener("change", onResize);
+  }, []);
 
   // Al cerrar hay que quitar `inert` ANTES de enfocar el botón (un elemento inert no admite foco)
   const closeMenu = useCallback(() => {
@@ -76,6 +87,7 @@ export function Layout() {
   useEffect(() => {
     document.title = `${title} · Papelería`;
     setMenu(false);
+    if (workspace.current) workspace.current.inert = false;
     if (first.current) {
       first.current = false;
       return;
@@ -111,21 +123,19 @@ export function Layout() {
   return (
     <>
       <aside
-        className={`sidebar ${menu ? "open" : ""}`}
-        id="sidebar"
+        className={`site-nav ${menu ? "open" : ""}`}
+        id="site-nav"
         aria-label="Navegación"
       >
+        <button ref={closeBtn} type="button" className="btn secondary menu-close" aria-label="Cerrar navegación" onClick={closeMenu}>
+          <Icon name="close" /> Cerrar
+        </button>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
             <Icon name="cash" />
           </span>
-          <span>
-            Papelería<small>Saldo de clientes</small>
-          </span>
+          <span>Librería Punto Aparte</span>
         </div>
-        <button type="button" className="menu-close" aria-label="Cerrar navegación" onClick={closeMenu}>
-          <Icon name="close" /> Cerrar
-        </button>
         <nav aria-label="Principal">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" viewTransition>
@@ -134,9 +144,8 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <span className="muted">Operario</span>
-          <div className="operator-name">{me?.name ?? "…"}</div>
+        <div className="operator">
+          <div className="operator-name" title={me?.name}>{me?.name ?? "…"}</div>
           <button type="button" className="btn secondary" onClick={changeOperator}>
             <Icon name="switch" /> Cambiar operario
           </button>
@@ -148,8 +157,8 @@ export function Layout() {
           <button
             ref={openBtn}
             type="button"
-            className="menu-open"
-            aria-controls="sidebar"
+            className="btn secondary menu-open"
+            aria-controls="site-nav"
             aria-expanded={menu}
             onClick={() => setMenu(true)}
           >
@@ -171,7 +180,7 @@ export function Layout() {
             <kbd aria-hidden="true">Ctrl K</kbd>
           </form>
           <div className="topbar-actions">
-            <button type="button" className="shortcuts-btn" {...popoverTarget}>
+            <button type="button" className="btn secondary shortcuts-btn" {...popoverTarget}>
               <Icon name="keyboard" /> Atajos
             </button>
             <div id="shortcuts" ref={help} className="shortcuts" {...popoverAttrs}>
