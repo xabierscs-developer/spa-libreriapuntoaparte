@@ -18,6 +18,7 @@ export function LedgerPage() {
   const maxC = get("max") ? parseEuros(get("max")) : null;
   const params = {
     customerId: get("customerId") ? Number(get("customerId")) : undefined,
+    customerName: get("customerName").trim() || undefined,
     from: get("from") || undefined,
     to: get("to") || undefined,
     type: (get("type") || undefined) as EntryType | undefined,
@@ -31,6 +32,7 @@ export function LedgerPage() {
     const n = new URLSearchParams(sp);
     if (v) n.set(k, v);
     else n.delete(k);
+    if (k === "customerName") n.delete("customerId");
     if (k !== "page") n.delete("page");
     setSp(n, { replace: true });
   }
@@ -108,16 +110,19 @@ export function LedgerPage() {
           />
         </div>
         <div className="field">
-          <label htmlFor="lcust">ID de cliente</label>
+          <label htmlFor="lcust">Nombre del cliente</label>
           <input
             id="lcust"
-            inputMode="numeric"
-            value={get("customerId")}
-            onChange={(e) =>
-              set("customerId", e.target.value.replace(/\D/g, ""))
-            }
+            type="search"
+            value={get("customerName")}
+            onChange={(e) => set("customerName", e.target.value)}
           />
         </div>
+        {params.customerId !== undefined && (
+          <button type="button" className="btn secondary" onClick={() => set("customerId", "")}>
+            Quitar filtro de cliente #{params.customerId}
+          </button>
+        )}
         <DownloadLink
           className="btn secondary" request={() => libreriaApi.exports.exportDataRaw({ ...params, file: "ledger.csv" })} filename="ledger.csv">
           Exportar CSV

@@ -75,7 +75,8 @@ export function LedgerTable({
                   {showCustomer && (
                     <td>
                       <Link to={`/clientes/${e.customerId}`}>
-                        #{e.customerId}
+                        {e.customerName && <>{e.customerName} </>}
+                        <small className="muted">#{e.customerId}</small>
                       </Link>
                     </td>
                   )}
