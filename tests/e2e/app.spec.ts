@@ -294,6 +294,45 @@ test("teclado: Ctrl+K, saltar al contenido y menú móvil con Escape", async ({
   }
 });
 
+test("abrir un cliente con carga pendiente no anima el cambio de vista", async ({
+  page,
+}, testInfo) => {
+  await ensureOperator(page);
+  const name = `Navegación ${testInfo.project.name}-${Date.now()}`;
+  await createCustomer(page, name);
+  const id = page.url().split("/").at(-1);
+
+  await page.goto(`/#/clientes?q=${encodeURIComponent(name)}`);
+  await page.reload();
+  const customerLink = page.getByRole("link", { name, exact: true });
+  await expect(customerLink).toBeVisible();
+  await page.evaluate(() => {
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    document.startViewTransition = (options) => {
+      document.documentElement.dataset.transitionStarted = "true";
+      return start(options);
+    };
+  });
+
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(`**/api/v1/customers/${id}`, async (route) => {
+    await pending;
+    await route.continue();
+  });
+
+  try {
+    await customerLink.click();
+    await expect(page.getByRole("status").filter({ hasText: "Cargando cliente…" })).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-transition-started");
+    await expect(page.locator("#main")).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+});
+
 test("editar cliente: el código es de solo lectura y se conserva", async ({
   page,
 }, testInfo) => {

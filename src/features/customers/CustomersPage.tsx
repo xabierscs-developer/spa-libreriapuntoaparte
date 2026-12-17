@@ -149,7 +149,7 @@ export function CustomersPage() {
                 <tr key={c.id}>
                   <td>{c.code}</td>
                   <td>
-                    <Link to={`/clientes/${c.id}`} viewTransition>{c.name}</Link>
+                    <Link to={`/clientes/${c.id}`}>{c.name}</Link>
                     {!c.active && <span className="badge">De baja</span>}
                   </td>
                   <td>{c.phone ?? ""}</td>
