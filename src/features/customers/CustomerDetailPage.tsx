@@ -111,7 +111,7 @@ export function CustomerDetailPage() {
               </button>
             ))}
           </div>
-          <MoneyForm key={op} customerId={c.id} op={op} />
+          <MoneyForm key={op} customerId={c.id} op={op} onDone={() => setPage(0)} />
         </section>
       ) : (
         <div className="banner warn" role="note">

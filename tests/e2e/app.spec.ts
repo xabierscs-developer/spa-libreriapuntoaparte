@@ -356,3 +356,57 @@ test("editar cliente: el código es de solo lectura y se conserva", async ({
   await expect(page.getByText(code, { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("guarda la hora actual y edita el día desde la celda del historial", async ({ page }, testInfo) => {
+  const errors = trackErrors(page);
+  await ensureOperator(page);
+  await createCustomer(page, `Fechas ${testInfo.project.name}-${Date.now()}`);
+  const customerUrl = page.url();
+  await page.getByLabel("Importe", { exact: true }).fill("10");
+  const before = Date.now();
+  const [incomeResponse] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith("/movements") && r.request().method() === "POST"),
+    page.getByRole("button", { name: /^Ingresar/ }).click(),
+  ]);
+  const income = await incomeResponse.json();
+  expect(Date.parse(income.createdAt)).toBeGreaterThanOrEqual(before - 2000);
+  expect(Date.parse(income.createdAt)).toBeLessThanOrEqual(Date.now() + 2000);
+  await expect(page.getByTestId("balance")).toContainText("10,00");
+  await page.getByRole("radio", { name: "Gasto" }).click();
+  await page.getByLabel("Importe", { exact: true }).fill("2");
+  const [spendResponse] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith("/movements") && r.request().method() === "POST"),
+    page.getByRole("button", { name: /^Cobrar/ }).click(),
+  ]);
+  const spend = await spendResponse.json();
+  await expect(page.locator("tbody tr").first().getByRole("button", {
+    name: `Cambiar fecha del movimiento ${spend.id}`, exact: true,
+  })).toBeVisible();
+  await page.getByRole("button", { name: `Cambiar fecha del movimiento ${spend.id}`, exact: true }).click();
+  const date = page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true });
+  await expect(date.locator("xpath=ancestor::td")).toHaveCount(1);
+  await date.fill("2025-02-15");
+  const [changeResponse] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith(`/ledger/${spend.id}/date`) && r.request().method() === "PATCH"),
+    date.press("Enter"),
+  ]);
+  expect(changeResponse.status()).toBe(200);
+  const changed = await changeResponse.json();
+  const localTime = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" });
+  expect(localTime(changed.createdAt)).toBe(localTime(spend.createdAt));
+  await expect(page.locator("tbody tr").first().getByRole("button", {
+    name: `Cambiar fecha del movimiento ${income.id}`, exact: true,
+  })).toBeVisible();
+  await expect(page.getByTestId("balance")).toContainText("8,00");
+  await page.goto(`/#/movimientos?customerId=${income.customerId}&from=2025-02-15&to=2025-02-15`);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody tr")).toContainText("15/2/25");
+  // La misma celda permite editar también desde el historial global.
+  await page.getByRole("button", { name: `Cambiar fecha del movimiento ${spend.id}`, exact: true }).click();
+  await page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true }).fill("2025-02-16");
+  await page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true }).press("Enter");
+  await expect(page.getByText("No hay movimientos", { exact: true })).toBeVisible();
+  await page.goto(customerUrl);
+  await expect(page.getByTestId("balance")).toContainText("8,00");
+  expect(errors).toEqual([]);
+});

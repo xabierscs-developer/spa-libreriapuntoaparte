@@ -1,3 +1,4 @@
+import { LedgerDateCell } from "./LedgerDateCell";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -70,7 +71,7 @@ export function LedgerTable({
               const isReversed = reversed.has(e.id);
               return (
                 <tr key={e.id} className={isReversed ? "struck" : undefined}>
-                  <td>{formatDateTime(e.createdAt)}</td>
+                  <td><LedgerDateCell key={`${e.id}-${e.createdAt}`} entry={e} disabled={e.type === "REVERSAL" || isReversed || change.isPending} /></td>
                   {showCustomer && (
                     <td>
                       <Link to={`/clientes/${e.customerId}`}>
