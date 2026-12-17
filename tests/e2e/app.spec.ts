@@ -386,9 +386,12 @@ test("guarda la hora actual y edita el día desde la celda del historial", async
   const date = page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true });
   await expect(date.locator("xpath=ancestor::td")).toHaveCount(1);
   await date.fill("2025-02-15");
+  await date.press("Enter");
+  const dateDialog = page.getByRole("dialog", { name: "Cambiar fecha del movimiento" });
+  await expect(dateDialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
   const [changeResponse] = await Promise.all([
     page.waitForResponse(r => r.url().endsWith(`/ledger/${spend.id}/date`) && r.request().method() === "PATCH"),
-    date.press("Enter"),
+    dateDialog.getByRole("button", { name: "Guardar cambio" }).click(),
   ]);
   expect(changeResponse.status()).toBe(200);
   const changed = await changeResponse.json();
@@ -405,6 +408,7 @@ test("guarda la hora actual y edita el día desde la celda del historial", async
   await page.getByRole("button", { name: `Cambiar fecha del movimiento ${spend.id}`, exact: true }).click();
   await page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true }).fill("2025-02-16");
   await page.getByLabel(`Fecha del movimiento ${spend.id}`, { exact: true }).press("Enter");
+  await dateDialog.getByRole("button", { name: "Guardar cambio" }).click();
   await expect(page.getByText("No hay movimientos", { exact: true })).toBeVisible();
   await page.goto(customerUrl);
   await expect(page.getByTestId("balance")).toContainText("8,00");

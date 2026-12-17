@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LedgerTable } from "../../src/components/LedgerTable";
 import { ToastProvider } from "../../src/components/Toast";
@@ -19,7 +19,12 @@ function wrap(entries = [entry]) {
   </MemoryRouter></ToastProvider></QueryClientProvider>);
   return invalidate;
 }
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+});
 afterEach(() => vi.restoreAllMocks());
+
+const dateDialog = () => within(screen.getByRole("dialog", { name: "Cambiar fecha del movimiento" }));
 
 it("edita la fecha en la celda, usa Madrid y refresca las consultas al guardar", async () => {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(entry), {
@@ -32,6 +37,12 @@ it("edita la fecha en la celda, usa Madrid y refresca las consultas al guardar",
   expect(input.closest("td")).not.toBeNull();
   fireEvent.change(input, { target: { value: "2026-12-15" } });
   await userEvent.keyboard("{Enter}");
+  const dialog = dateDialog();
+  expect(dialog.getByText("17/12/26")).toBeVisible();
+  expect(dialog.getByText("15/12/26")).toBeVisible();
+  expect(dialog.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+  expect(fetchMock).not.toHaveBeenCalled();
+  await userEvent.click(dialog.getByRole("button", { name: "Guardar cambio" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/v1/ledger/12/date");
@@ -53,6 +64,21 @@ it("Escape cancela y salir sin cambios no envía peticiones", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("cancelar la confirmación descarta el cambio y restaura el foco", async () => {
+  const fetchMock = vi.spyOn(globalThis, "fetch");
+  wrap();
+  const edit = () => screen.getByRole("button", { name: "Cambiar fecha del movimiento 12" });
+  await userEvent.click(edit());
+  fireEvent.change(screen.getByLabelText("Fecha del movimiento 12"), { target: { value: "2025-01-01" } });
+  await userEvent.tab();
+  await userEvent.click(dateDialog().getByRole("button", { name: "Cancelar" }));
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(edit()).toHaveFocus();
+  await userEvent.click(edit());
+  expect(screen.getByLabelText("Fecha del movimiento 12")).toHaveValue("2026-12-17");
+});
+
 it("permite reintentar un cambio tras un fallo de red", async () => {
   const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("network"))
     .mockResolvedValueOnce(new Response(JSON.stringify(entry), { status: 200 }));
@@ -61,10 +87,10 @@ it("permite reintentar un cambio tras un fallo de red", async () => {
   const input = screen.getByLabelText("Fecha del movimiento 12");
   fireEvent.change(input, { target: { value: "2026-12-15" } });
   await userEvent.tab();
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("No se pudo conectar"));
-  expect(input).toHaveValue("2026-12-15");
-  await userEvent.click(input);
-  await userEvent.keyboard("{Enter}");
+  await userEvent.click(dateDialog().getByRole("button", { name: "Guardar cambio" }));
+  expect(await dateDialog().findByRole("alert")).toHaveTextContent("No se pudo conectar");
+  expect(dateDialog().getByText("15/12/26")).toBeVisible();
+  await userEvent.click(dateDialog().getByRole("button", { name: "Guardar cambio" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 });
 
