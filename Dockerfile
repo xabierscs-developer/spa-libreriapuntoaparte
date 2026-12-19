@@ -4,7 +4,7 @@
 # OpenAPI Generator es un .jar (incluso su paquete npm lo ejecuta con Java), así que la generación
 # del cliente desde el contrato fijado en api-contract.json requiere un JRE. Se aísla en esta
 # etapa para que Java NO llegue a la imagen final y la capa se reutilice mientras no cambie el contrato.
-FROM node:22-bookworm-slim AS api
+FROM node:25-bookworm-slim AS api
 RUN apt-get update \
     && apt-get install -y --no-install-recommends default-jre-headless ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,7 @@ COPY scripts/generate-api.mjs scripts/
 RUN node scripts/generate-api.mjs
 
 # ---- 2. Construcción de la SPA -----------------------------------------------------------------
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN npm ci
